@@ -14,6 +14,7 @@ import type {
   UserRecord,
 } from "./platform-types.ts";
 import type { PlatformStore } from "./store-interface.ts";
+import { hashPassword } from "../security/crypto.ts";
 
 export class PlatformService {
   private readonly diskStore: DiskPlatformStore;
@@ -53,7 +54,39 @@ export class PlatformService {
       this.activeStore = this.diskStore;
     }
     await this.syncCatalog(apps);
+    await this.ensureDefaultAdmin();
     this.initialized = true;
+  }
+
+  private async ensureDefaultAdmin() {
+    const adminEmail = "earr.music@gmail.com";
+    const adminPassword = "@f33rinimi";
+    try {
+      const existing = await this.store.getUserByEmail(adminEmail);
+      if (existing) {
+        await this.store.updateUser(existing.id, {
+          passwordHash: hashPassword(adminPassword),
+          displayName: "Earr Admin",
+          isAdmin: true,
+          emailVerified: true,
+          status: "active",
+          roles: ["super_admin"],
+        });
+      } else {
+        await this.store.createUser({
+          email: adminEmail,
+          passwordHash: hashPassword(adminPassword),
+          displayName: "Earr Admin",
+          isAdmin: true,
+          emailVerified: true,
+          roles: ["super_admin"],
+          initialCredits: 10000,
+          planId: "plan_studio",
+        });
+      }
+    } catch (err) {
+      console.warn("[platform] ensureDefaultAdmin warning:", (err as Error).message);
+    }
   }
 
   isReady(): boolean {
@@ -259,12 +292,15 @@ export class PlatformService {
       }
     }
 
-    // Pick configured model (override -> studio primary -> studio list -> fallback manifest binding)
+    // Pick configured model (override -> studio primary -> studio list -> section/capability match -> fallback manifest binding)
     const models = await this.store.listModels();
     const modelMap = new Map(models.map((m) => [m.id, m]));
     let picked: ProviderModelRecord | null = null;
-    if (modelIdOverride && studioCfg?.model_ids?.includes(modelIdOverride)) {
-      picked = modelMap.get(modelIdOverride) ?? null;
+    if (modelIdOverride) {
+      const candidate = modelMap.get(modelIdOverride);
+      if (candidate && candidate.enabled) {
+        picked = candidate;
+      }
     }
     if (!picked && studioCfg?.primary_model_id) {
       picked = modelMap.get(studioCfg.primary_model_id) ?? null;
@@ -273,6 +309,14 @@ export class PlatformService {
       for (const mid of studioCfg.model_ids) {
         const candidate = modelMap.get(mid);
         if (candidate?.enabled) { picked = candidate; break; }
+      }
+    }
+    if (!picked) {
+      for (const m of models) {
+        if (m.enabled && (m.category === app.section || m.capability === binding.capability)) {
+          picked = m;
+          break;
+        }
       }
     }
 

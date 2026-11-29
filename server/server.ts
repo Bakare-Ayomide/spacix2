@@ -8,6 +8,7 @@ import { History, type Entry } from "./history.ts";
 import { Flags } from "./flags.ts";
 import { DOOR_HTML, foreign, Guard, ownerDoor, plainHttpToIp } from "./guard.ts";
 import { compileGeneration } from "./providers/prompt-builder.ts";
+import { bindingForApp } from "./providers/app-mapping.ts";
 import { MySqlClient } from "./db/client.ts";
 import { PlatformService, sanitizeUserForClient } from "./modules/platform-service.ts";
 import { EmailService } from "./modules/email-service.ts";
@@ -646,9 +647,11 @@ const server = createServer(async (req, res) => {
           const providerReady = exec.providerId ? Boolean(provReadyMap.get(exec.providerId)) : false;
           const runnable = exec.allowed && providerReady && (a.status === "ready" || draftsAllowed || Boolean(sessionUser?.is_admin));
 
-          const assignedModels = (studioCfg?.model_ids ?? [])
-            .map((mid) => modelMap.get(mid))
-            .filter((m): m is NonNullable<typeof m> => Boolean(m && m.enabled))
+          const binding = bindingForApp(a);
+          const allModelsList = Array.from(modelMap.values());
+          const relevantModels = allModelsList.filter((m) => m && m.enabled && (m.category === a.section || m.capability === binding.capability || (studioCfg?.model_ids ?? []).includes(m.id)));
+          const assignedModels = (relevantModels.length ? relevantModels : (studioCfg?.model_ids ?? []).map((mid) => modelMap.get(mid)).filter(Boolean))
+            .filter((m): m is NonNullable<typeof m> => Boolean(m))
             .map((m) => ({ id: m.id, name: m.display_name, credit_price: m.credit_price, category: m.category }));
 
           visibleApps.push({

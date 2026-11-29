@@ -693,7 +693,7 @@ export function workspaceView(appId) {
       chips.push(cBtn);
     }
 
-    if (app.available_models?.length > 1) {
+    if (app.available_models?.length > 0) {
       const mVal = el("span", { class: "v" });
       const mBtn = el("button", {
         class: "chip", type: "button",
@@ -796,7 +796,7 @@ export function workspaceView(appId) {
       return el("div", { class: "field" }, el("div", { class: "lbl" }, t("ws.preset")), seg);
     })() : null;
 
-    const modelPickerField = app.available_models?.length > 1 ? (() => {
+    const modelPickerField = app.available_models?.length > 0 ? (() => {
       const sel = el("select", {
         style: {
           width: "100%", height: "38px", padding: "0 10px", borderRadius: "10px",
