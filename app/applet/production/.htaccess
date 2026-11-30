@@ -1,0 +1,17 @@
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    # Route API requests to public/index.php
+    RewriteCond %{REQUEST_URI} ^/api/
+    RewriteRule ^api/(.*)$ public/index.php?endpoint=$1 [QSA,L]
+
+    # Route webhook requests
+    RewriteCond %{REQUEST_URI} ^/webhook/
+    RewriteRule ^webhook/(.*)$ public/index.php?webhook=$1 [QSA,L]
+
+    # Serve existing files/directories directly, otherwise route to SPA
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^(.*)$ public/index.php [QSA,L]
+</IfModule>

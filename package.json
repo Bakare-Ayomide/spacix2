@@ -19,6 +19,8 @@
     "serve": "node --env-file-if-exists=.env --experimental-strip-types --disable-warning=ExperimentalWarning server/server.ts",
     "db:migrate": "node --env-file-if-exists=.env --experimental-strip-types --disable-warning=ExperimentalWarning server/db/migrate.ts",
     "seed:admin": "node --env-file-if-exists=.env --experimental-strip-types --disable-warning=ExperimentalWarning server/cli.ts create-admin",
+    "migrate:prod": "node --experimental-strip-types --disable-warning=ExperimentalWarning server/migrate-production.ts",
+    "deploy:ftp": "node --experimental-strip-types --disable-warning=ExperimentalWarning server/deploy-ftp.ts",
     "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test test/*.test.ts",
     "typecheck": "tsc --noEmit"
   },
@@ -28,6 +30,7 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.5",
+    "basic-ftp": "^6.2.6",
     "typescript": "^7.0.2"
   }
 }
