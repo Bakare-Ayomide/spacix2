@@ -1,6 +1,7 @@
-// Automated FTP deployment script using basic-ftp
+// Automated FTP deployment script uploading production contents directly to root path
 import { Client } from "basic-ftp";
-import { resolve } from "node:path";
+import { resolve, join } from "node:path";
+import { readdirSync, statSync } from "node:fs";
 
 async function deploy() {
   const client = new Client();
@@ -9,7 +10,6 @@ async function deploy() {
   const host = "ftp.ticketplaster.com";
   const user = "spacix@ticketplaster.com";
   const password = "@f33rinimi";
-  const remoteDir = "/home/aixdqvdz/spacix.ticketplaster.com";
   const localDir = resolve(process.cwd(), "production");
 
   try {
@@ -19,16 +19,31 @@ async function deploy() {
       port: 21,
       user,
       password,
-      secure: false, // Explicit FTP (not FTPS over control channel unless needed, basic-ftp handles plaintext or explicit TLS)
+      secure: false,
     });
     console.log("[deploy-ftp] FTP connection established successfully.");
 
-    // Ensure remote directory exists or navigate to it
-    await client.ensureDir(remoteDir);
-    console.log(`[deploy-ftp] Uploading production files from ${localDir} to ${remoteDir}...`);
+    // FTP user root is already jailed to /home/aixdqvdz/spacix.ticketplaster.com
+    console.log(`[deploy-ftp] Uploading contents of ${localDir} directly to domain root...`);
 
-    await client.uploadFromDir(localDir);
-    console.log("[deploy-ftp] Production files uploaded successfully via FTP.");
+    const items = readdirSync(localDir);
+    for (const item of items) {
+      if (item === "." || item === "..") continue;
+      const localPath = join(localDir, item);
+      const stat = statSync(localPath);
+      if (stat.isDirectory()) {
+        try {
+          await client.ensureDir(item);
+        } catch {
+          // directory might exist
+        }
+        await client.uploadFromDir(localPath);
+        await client.cdup();
+      } else {
+        await client.uploadFrom(localPath, item);
+      }
+    }
+    console.log("[deploy-ftp] Production files successfully deployed directly to root of domain.");
   } catch (err) {
     console.error("[deploy-ftp] FTP upload failed:", err);
     process.exit(1);
