@@ -1,5 +1,5 @@
-// Global Reusable Elements view: explore, search, filter by category, upload, and manage saved assets.
-import { el, icon } from "./util.js";
+// Global Reusable Elements view: explore, search, filter by category, upload with category picker, and manage saved assets.
+import { el, icon, toast } from "./util.js";
 import { t } from "./i18n.js";
 import { reusable, REUSABLE_CATEGORIES } from "./reusable.js";
 import { openViewer } from "./viewer.js";
@@ -27,31 +27,52 @@ export function elementsView() {
 
   const uploadInput = el("input", {
     type: "file", accept: "image/*,video/*,audio/*", multiple: true, hidden: true,
-    onchange: async () => {
+    onchange: () => {
       const files = uploadInput.files;
       if (!files?.length) return;
-      for (const file of files) {
-        const url = URL.createObjectURL(file);
-        const cat = file.type.startsWith("audio/") ? "audio" : file.type.startsWith("video/") ? "media" : "media";
-        reusable.add({
-          category: cat,
-          name: file.name,
-          url,
-          thumbnail: url,
-        });
-      }
+      openUploadCategoryModal(Array.from(files));
       uploadInput.value = "";
-      drawGrid();
     },
   });
 
+  function openUploadCategoryModal(files) {
+    let chosenCat = files[0]?.type?.startsWith("audio/") ? "audio" : files[0]?.type?.startsWith("video/") ? "media" : "media";
+    const modal = el("div", { class: "modal", role: "dialog", "aria-modal": "true" });
+    const content = el("div", { class: "modal-card", style: { width: "420px", maxWidth: "90vw", background: "var(--panel)", border: "1px solid var(--line-2)", borderRadius: "16px", padding: "20px" } },
+      el("h3", { class: "display", style: { margin: "0 0 12px", fontSize: "18px" } }, "Select Category for Upload"),
+      el("p", { class: "dim", style: { marginBottom: "16px", fontSize: "13px" } }, `Uploading ${files.length} file(s). Choose destination category:`),
+      el("div", { style: { display: "flex", flexDirection: "column", gap: "8px", marginBottom: "20px" } },
+        ...REUSABLE_CATEGORIES.filter(c => c.id !== "all").map(c =>
+          el("button", {
+            type: "button", class: "btn ghost small", style: { justifyContent: "flex-start", width: "100%" },
+            onclick: () => {
+              for (const file of files) {
+                const url = URL.createObjectURL(file);
+                reusable.add({
+                  category: c.id,
+                  name: file.name,
+                  url,
+                  thumbnail: url,
+                });
+              }
+              toast(`Successfully uploaded ${files.length} asset(s) to ${c.label}`);
+              modal.remove();
+              drawGrid();
+            }
+          }, c.label))),
+      el("div", { style: { display: "flex", justifyContent: "flex-end" } },
+        el("button", { class: "btn ghost small", type: "button", onclick: () => modal.remove() }, "Cancel")));
+    modal.append(content);
+    document.body.append(modal);
+  }
+
   const searchInput = el("input", {
     type: "search", placeholder: "Search reusable elements...",
-    style: { width: "100%", height: "38px", padding: "0 12px", borderRadius: "10px", background: "var(--panel)", border: "1px solid var(--line-2)", color: "var(--ink)", font: "inherit" },
+    style: { width: "100%", height: "38px", padding: "0 12px", borderRadius: "10px", background: "var(--panel)", border: "1px solid var(--line-2)", color: "var(--ink)", font: "inherit", maxWidth: "320px" },
     oninput: () => { query = searchInput.value.trim().toLowerCase(); drawGrid(); },
   });
 
-  const pills = el("div", { class: "pills", style: { display: "flex", gap: "6px", flexWrap: "wrap" } });
+  const pills = el("div", { class: "pills", style: { display: "flex", gap: "6px", flexWrap: "wrap", maxWidth: "100%" } });
   const grid = el("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: "16px", marginTop: "16px" } });
 
   function drawPills() {
@@ -66,7 +87,7 @@ export function elementsView() {
   function drawGrid() {
     const items = reusable.list(selectedCat).filter((it) => !query || it.name.toLowerCase().includes(query));
     if (!items.length) {
-      grid.replaceChildren(el("div", { class: "empty", style: { gridColumn: "1 / -1", textAlign: "center", padding: "40px" } }, "No reusable elements found. Upload assets or save them from generation results."));
+      grid.replaceChildren(el("div", { class: "empty", style: { gridColumn: "1 / -1", textAlign: "center", padding: "40px" } }, "No reusable elements found in this category. Upload assets or save them from generation results."));
       return;
     }
 
@@ -83,7 +104,7 @@ export function elementsView() {
       },
       mediaNode,
       el("div", { style: { padding: "12px", display: "flex", flexDirection: "column", gap: "6px", flex: 1 } },
-        el("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" } },
+        el("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" } },
           el("b", { style: { fontSize: "14px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", flex: 1 } }, it.name),
           el("span", { class: "tag dark", style: { textTransform: "uppercase" } }, it.category)),
         el("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "auto" } },
@@ -100,14 +121,14 @@ export function elementsView() {
   drawPills();
   drawGrid();
 
-  const page = el("div", { class: "page", style: { padding: "clamp(16px, 3vw, 32px)", maxWidth: "1400px", margin: "0 auto" } },
+  const page = el("div", { class: "page", style: { padding: "clamp(16px, 3vw, 32px)", maxWidth: "1400px", margin: "0 auto", boxSizing: "border-box", overflowX: "hidden" } },
     uploadInput,
-    el("div", { class: "sec-head", style: { marginTop: "8px", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px" } },
+    el("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "12px", marginBottom: "16px" } },
       el("div", {},
-        el("h1", { class: "display", style: { margin: 0, fontSize: "clamp(24px, 3.2vw, 40px)" } }, "Global Reusable Elements"),
-        el("p", { class: "dim" }, "Saved songs, characters, wardrobe, environments and media accessible across all studios.")),
-      el("button", { class: "btn lime", type: "button", onclick: () => uploadInput.click() }, icon("upload"), "Upload Asset")),
-    el("div", { style: { display: "flex", gap: "10px", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", marginBottom: "16px", marginTop: "16px" } },
+        el("h1", { class: "display", style: { margin: 0, fontSize: "clamp(22px, 3vw, 36px)" } }, "Global Reusable Elements"),
+        el("p", { class: "dim", style: { margin: "4px 0 0", fontSize: "13px" } }, "Saved songs, characters, wardrobe, environments and media accessible across all studios.")),
+      el("button", { class: "btn lime small", type: "button", onclick: () => uploadInput.click() }, icon("upload"), "Upload Asset")),
+    el("div", { style: { display: "flex", gap: "10px", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", marginBottom: "16px" } },
       pills, searchInput),
     grid);
 

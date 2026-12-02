@@ -277,6 +277,7 @@ export function popover(anchor, content, { align = "start", wide = false } = {})
 
 export function masonry(host, nodes, { min = 270, gap = 12 } = {}) {
   host._ro?.disconnect();
+  let rafId = 0;
   const build = () => {
     const width = host.clientWidth || window.innerWidth;
     const count = Math.max(1, Math.floor((width + gap) / (min + gap)));
@@ -289,7 +290,21 @@ export function masonry(host, nodes, { min = 270, gap = 12 } = {}) {
     host.replaceChildren(wrap);
   };
   build();
-  const ro = new ResizeObserver(() => build());
+  const ro = new ResizeObserver(() => {
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(() => {
+      rafId = 0;
+      if (host.isConnected) build();
+    });
+  });
+  const origDisconnect = ro.disconnect.bind(ro);
+  ro.disconnect = () => {
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+    origDisconnect();
+  };
   ro.observe(host);
   host._ro = ro;
 }
