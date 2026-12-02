@@ -1,21 +1,402 @@
-MIT License
+SPACIX PROPRIETARY SOFTWARE LICENSE
 
-Copyright (c) 2026 Sammir Femat (neuregex)
+Exclusive Ownership · Restricted Access · Individually Authorized Licensing
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+<p align="center">
+  **SPACIX — Proprietary Technology & Intellectual Property**
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+"ALL RIGHTS RESERVED"
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+Copyright © 2026 SPACIX. All Rights Reserved.
+
+</p>
+
+---
+
+«[!CAUTION]
+STRICTLY PROPRIETARY SOFTWARE — UNAUTHORIZED USE PROHIBITED
+
+This software and its associated source code are proprietary intellectual property. No license, permission, or right to use, access, copy, modify, distribute, or commercially exploit this software is granted to any individual or organization by default.
+
+Any authorization must be obtained directly from SPACIX through an individually reviewed and expressly approved written licensing agreement.»
+
+---
+
+📑 TABLE OF CONTENTS
+
+1. "Introduction" (#1-introduction)
+2. "Ownership and Intellectual Property" (#2-ownership-and-intellectual-property)
+3. "Closed-Source Status" (#3-closed-source-status)
+4. "Prohibited Activities" (#4-prohibited-activities)
+5. "No Automatic License or Permission" (#5-no-automatic-license-or-permission)
+6. "Individual Licensing and Authorization" (#6-individual-licensing-and-authorization)
+7. "License Types and Scope" (#7-license-types-and-scope)
+8. "Confidentiality and Source Code Protection" (#8-confidentiality-and-source-code-protection)
+9. "Third-Party Components" (#9-third-party-components)
+10. "Ownership of Modifications and Derivative Works" (#10-ownership-of-modifications-and-derivative-works)
+11. "Termination and Revocation" (#11-termination-and-revocation)
+12. "Intellectual Property Enforcement" (#12-intellectual-property-enforcement)
+13. "Disclaimer of Warranties" (#13-disclaimer-of-warranties)
+14. "Limitation of Liability" (#14-limitation-of-liability)
+15. "Governing Law and Jurisdiction" (#15-governing-law-and-jurisdiction)
+16. "Requests for Licensing and Authorization" (#16-requests-for-licensing-and-authorization)
+17. "Final Provisions" (#17-final-provisions)
+
+---
+
+1. INTRODUCTION
+
+Welcome to the official proprietary software licensing terms of SPACIX.
+
+SPACIX is a technology platform and software ecosystem incorporating proprietary software, application interfaces, creative technologies, development systems, software architectures, tools, and associated intellectual property.
+
+This license establishes the conditions governing access to, use of, reproduction, modification, distribution, and commercial exploitation of software and source code owned or controlled by SPACIX.
+
+SPACIX operates under a strictly controlled, closed-source licensing model.
+
+Unlike conventional open-source software licenses, this license does not provide the public with automatic permission to use, copy, modify, redistribute, or build upon the software.
+
+All rights are reserved unless SPACIX expressly grants specific rights through a separate written agreement.
+
+By accessing, obtaining, or using any portion of SPACIX proprietary source code, you acknowledge that the applicable ownership rights and licensing restrictions must be respected.
+
+2. OWNERSHIP AND INTELLECTUAL PROPERTY
+
+All software, source code, and proprietary materials owned or controlled by SPACIX remain the exclusive intellectual property of their respective rights holders.
+
+Protected materials may include, without limitation:
+
+- Source code and application code.
+- Backend systems and server-side implementations.
+- Frontend interfaces and application architecture.
+- Database structures, schemas, and proprietary data models.
+- Proprietary algorithms and software logic.
+- Internal APIs and integration implementations.
+- Software frameworks and custom development tools.
+- UI/UX designs, layouts, and visual systems.
+- Proprietary workflows and automation systems.
+- Technical documentation and development specifications.
+- Original graphics, assets, and associated materials.
+- Proprietary business logic and platform infrastructure.
+
+Protection applies to original copyrightable expression and other intellectual property to the extent recognized by applicable law.
+
+No transfer of ownership or intellectual property rights occurs merely because a person receives, views, downloads, or obtains access to any SPACIX software.
+
+SPACIX retains all rights not expressly granted in writing.
+
+3. CLOSED-SOURCE STATUS
+
+SPACIX is proprietary and closed-source software.
+
+The source code is not released under MIT, Apache 2.0, GNU GPL, BSD, Creative Commons, or any other public open-source license.
+
+No public permission is granted to:
+
+- Access or obtain the source code.
+- Copy or reproduce the software.
+- Modify or adapt the software.
+- Fork or redistribute the project.
+- Publish the source code or its substantial portions.
+- Incorporate proprietary code into another product.
+- Create competing products using protected code.
+- Sell, sublicense, lease, or commercially exploit the software.
+
+Any exceptions require prior written authorization from SPACIX.
+
+4. PROHIBITED ACTIVITIES
+
+Unless expressly permitted under an individually issued written license, the following activities are prohibited:
+
+4.1 Copying and Reproduction
+
+You may not copy, reproduce, duplicate, mirror, or otherwise replicate the software or its proprietary source code, in whole or in substantial part.
+
+4.2 Modification and Adaptation
+
+You may not modify, translate, adapt, refactor, reverse engineer, decompile, disassemble, or create derivative works from protected software, except where an applicable mandatory legal exception permits it.
+
+4.3 Redistribution and Publication
+
+You may not distribute, publish, upload, share, transfer, or make the source code available to any third party without authorization.
+
+4.4 Commercial Exploitation
+
+You may not sell, rent, lease, sublicense, monetize, commercially exploit, or incorporate protected source code into a commercial product or service without an appropriate written license.
+
+4.5 Competitive Use
+
+You may not use protected source code or confidential technical materials to develop, reproduce, or facilitate a competing product or service without authorization.
+
+4.6 Unauthorized Access
+
+You may not bypass access restrictions, security controls, authentication systems, or other technical protections to obtain unauthorized access to SPACIX proprietary materials.
+
+4.7 Removal of Notices
+
+You may not remove, conceal, alter, or misrepresent copyright notices, proprietary markings, ownership information, or license restrictions.
+
+5. NO AUTOMATIC LICENSE OR PERMISSION
+
+ACCESS DOES NOT EQUAL AUTHORIZATION.
+
+The following actions do not independently grant permission to use SPACIX source code:
+
+- Viewing a public repository.
+- Downloading or cloning a repository.
+- Receiving a copy from another individual.
+- Obtaining access through a developer or contractor.
+- Participating in a demonstration.
+- Contributing suggestions or feedback.
+- Being a customer or user of the SPACIX platform.
+- Having previously worked with SPACIX.
+
+No implied license, ownership transfer, or unrestricted usage right is created through any of these activities.
+
+Where a repository is publicly visible for technical, promotional, or evaluation purposes, visibility alone does not grant additional usage rights.
+
+6. INDIVIDUAL LICENSING AND AUTHORIZATION
+
+SPACIX does not automatically approve third-party licensing requests.
+
+Every request is subject to individual assessment, internal approval, and the terms established by SPACIX.
+
+SPACIX reserves the right to determine:
+
+- Who qualifies for a license.
+- Whether a request is accepted or rejected.
+- Which software components may be accessed.
+- Which source-code repositories or modules may be licensed.
+- The permitted purpose and scope of use.
+- Whether commercial exploitation is permitted.
+- Whether modification and customization are permitted.
+- Whether redistribution or sublicensing is permitted.
+- Whether payment, royalties, or other financial obligations apply.
+- The duration and renewal conditions of the license.
+- Any additional restrictions considered necessary.
+
+SPACIX may reject any licensing request at its discretion, subject to applicable law and any existing contractual obligations.
+
+A license becomes effective only when the appropriate written agreement has been approved and executed by the authorized parties.
+
+7. LICENSE TYPES AND SCOPE
+
+Depending on the circumstances, SPACIX may issue individually negotiated licenses.
+
+Possible licensing arrangements include:
+
+License category| Potential authorization
+Evaluation License| Limited access for approved technical evaluation.
+Developer License| Authorized development and modification.
+Commercial License| Approved commercial deployment and exploitation.
+Enterprise License| Negotiated organizational usage rights.
+Integration License| Permission to integrate specified components into another system.
+Distribution License| Specifically approved redistribution rights.
+Exclusive License| Exclusivity within a separately negotiated scope.
+Custom License| Individually negotiated permissions and restrictions.
+
+These are possible licensing categories, not automatically available products or permissions.
+
+Each agreement must specify its own authorized activities, limitations, fees, territory, duration, ownership provisions, and termination conditions.
+
+No licensee may exceed the rights expressly granted under their agreement.
+
+8. CONFIDENTIALITY AND SOURCE CODE PROTECTION
+
+Where SPACIX provides access to confidential source code, technical documentation, internal architecture, or non-public development materials, recipients must protect such information against unauthorized disclosure.
+
+Unless otherwise agreed in writing, authorized recipients must:
+
+- Restrict access to approved individuals.
+- Maintain reasonable technical and organizational security measures.
+- Avoid unauthorized copying or external storage.
+- Avoid publishing confidential implementation details.
+- Notify SPACIX promptly of suspected unauthorized access or disclosure.
+- Return or securely destroy confidential materials when required by the applicable agreement.
+
+Confidentiality obligations do not apply to information that the recipient can demonstrate is lawfully public, independently developed without use of confidential materials, or lawfully obtained without confidentiality restrictions, subject to applicable law and contractual terms.
+
+Additional non-disclosure agreements may be required before source-code access is granted.
+
+9. THIRD-PARTY COMPONENTS
+
+SPACIX may incorporate third-party libraries, frameworks, tools, APIs, models, software packages, and other externally developed components.
+
+Such components may be subject to their own intellectual property rights and licensing conditions.
+
+This license does not override or replace the applicable licenses of third-party materials.
+
+Where third-party components are incorporated into SPACIX:
+
+- Their respective ownership remains with their original rights holders.
+- Their applicable licenses continue to govern their use.
+- Open-source obligations must be respected.
+- Third-party commercial restrictions remain applicable.
+- SPACIX claims ownership only over the materials and rights it actually owns or is authorized to control.
+
+Nothing in this document transfers third-party intellectual property to SPACIX.
+
+10. OWNERSHIP OF MODIFICATIONS AND DERIVATIVE WORKS
+
+Unless otherwise specified in a separately executed agreement, no person receives automatic ownership rights over SPACIX proprietary source code or its protected underlying intellectual property by modifying or adapting it.
+
+Any agreement involving commissioned development, contributions, modifications, derivative works, or joint development must expressly establish:
+
+- Ownership of the original software.
+- Ownership of newly developed materials.
+- Rights to improvements and modifications.
+- Commercial exploitation rights.
+- Redistribution and sublicensing permissions.
+- Applicable attribution and payment obligations.
+
+Any assignment of intellectual property must be expressly documented and legally effective.
+
+Nothing in this section automatically transfers ownership of independently developed materials or third-party intellectual property to SPACIX.
+
+11. TERMINATION AND REVOCATION
+
+Where an authorized license is issued, its termination and revocation conditions will be governed by the applicable written agreement.
+
+Subject to that agreement and applicable law, SPACIX may suspend or terminate authorization in circumstances including:
+
+- Material breach of licensing conditions.
+- Unauthorized redistribution or disclosure.
+- Unauthorized commercial exploitation.
+- Unauthorized access or use.
+- Failure to comply with agreed payment obligations.
+- Material violations of confidentiality requirements.
+
+Upon valid termination, the licensee must cease activities no longer authorized and comply with applicable requirements concerning the return, deletion, or destruction of licensed materials.
+
+Any surviving obligations, including confidentiality, payment, ownership, and intellectual property protections, will remain effective as specified in the applicable agreement and law.
+
+12. INTELLECTUAL PROPERTY ENFORCEMENT
+
+SPACIX reserves its rights to pursue appropriate legal remedies against unauthorized use, copying, reproduction, distribution, disclosure, or exploitation of its protected intellectual property.
+
+Depending on the nature of the violation and applicable law, available remedies may include:
+
+- Requests to cease unauthorized activity.
+- Formal legal notices.
+- Requests for removal of unauthorized copies.
+- Claims for damages or other legally available compensation.
+- Injunctive or other appropriate court relief.
+- Other remedies available under applicable intellectual property laws.
+
+SPACIX may take appropriate legal action to protect its intellectual property and contractual rights.
+
+Nothing in this document creates remedies beyond those available under applicable law.
+
+13. DISCLAIMER OF WARRANTIES
+
+Unless expressly stated in a separate written agreement, SPACIX proprietary software and materials are provided on an "AS IS" and "AS AVAILABLE" basis.
+
+To the maximum extent permitted by applicable law, SPACIX disclaims implied warranties, including warranties of merchantability, fitness for a particular purpose, and non-infringement.
+
+SPACIX does not guarantee that the software will be uninterrupted, error-free, or compatible with every third-party environment.
+
+This section does not exclude warranties or rights that cannot legally be excluded.
+
+14. LIMITATION OF LIABILITY
+
+To the maximum extent permitted by applicable law, SPACIX shall not be liable for indirect, incidental, special, exemplary, punitive, or consequential damages arising from unauthorized access to or use of its proprietary materials.
+
+Any additional limitations of liability applicable to an authorized licensee must be established in the relevant written agreement.
+
+Nothing in this section excludes liability that cannot legally be excluded or restricted.
+
+15. GOVERNING LAW AND JURISDICTION
+
+This license shall be interpreted in accordance with the laws of the Federal Republic of Nigeria, subject to applicable mandatory legal requirements.
+
+Any dispute arising from this license shall be submitted to the competent courts of Nigeria, with the agreed venue or jurisdiction to be specified in the applicable licensing agreement where necessary.
+
+Nothing in this section prevents SPACIX from seeking appropriate intellectual property protection or relief in another jurisdiction where legally available.
+
+16. REQUESTS FOR LICENSING AND AUTHORIZATION
+
+Individuals, developers, businesses, organizations, and other interested parties seeking permission to use, access, modify, integrate, or commercially exploit SPACIX proprietary source code must contact SPACIX directly.
+
+All requests are subject to individual review.
+
+A request should include:
+
+1. Full name or registered organization name.
+2. Contact information.
+3. Intended purpose of the requested license.
+4. Specific software components or source code involved.
+5. Proposed usage and distribution arrangements.
+6. Whether commercial exploitation is intended.
+7. Expected duration of authorization.
+8. Any additional information requested by SPACIX.
+
+Licensing inquiries:
+
+- Organization: SPACIX
+- Website: "https://spacix.ticketplaster.com" (https://spacix.ticketplaster.com)
+- Licensing contact: [INSERT OFFICIAL LICENSING EMAIL]
+- Copyright holder: [INSERT REGISTERED LEGAL ENTITY OR RIGHTS HOLDER]
+
+Submitting a licensing request does not guarantee approval.
+
+No authorization exists until a written agreement has been approved and executed by the relevant parties.
+
+17. FINAL PROVISIONS
+
+17.1 Entire Licensing Framework
+
+This document establishes the general proprietary licensing restrictions applicable to SPACIX materials covered by it.
+
+A separately executed agreement may grant specific additional rights or establish additional conditions for an authorized licensee.
+
+17.2 Severability
+
+If any provision of this license is found unenforceable or invalid, the remaining provisions shall continue to apply to the extent permitted by law.
+
+17.3 No Waiver
+
+Failure by SPACIX to enforce any provision does not automatically constitute a waiver of its rights.
+
+17.4 Amendments
+
+SPACIX reserves the right to update this license for future versions and releases of its proprietary software.
+
+Changes will not automatically override the express terms of an existing signed agreement unless legally permitted or agreed by the relevant parties.
+
+17.5 Rights Reserved
+
+All rights not expressly granted in writing remain reserved by SPACIX or their respective lawful rights holders.
+
+---
+
+🛡️ FINAL COPYRIGHT AND OWNERSHIP DECLARATION
+
+<p align="center">
+
+SPACIX
+
+PROPRIETARY TECHNOLOGY. EXCLUSIVE RIGHTS. CONTROLLED ACCESS.
+
+This software is not open source.
+
+No public license is granted.
+
+No unauthorized reproduction, modification, redistribution, or commercial exploitation is permitted.
+
+All rights reserved.
+
+Copyright © 2026 SPACIX. All Rights Reserved.
+
+</p>
+
+---
+
+<sub>Document: SPACIX Proprietary Software License</sub>
+
+<sub>License classification: Proprietary / Closed Source / All Rights Reserved</sub>
+
+<sub>Version: 1.0</sub>
+
+<sub>Effective date: [INSERT EFFECTIVE DATE]</sub>
+
+<sub>Official licensing authority: SPACIX / Authorized Rights Holder</sub>
