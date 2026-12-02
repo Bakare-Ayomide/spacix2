@@ -154,11 +154,11 @@ async function renderAsyncModule(mod, container, rerender) {
 
     try {
       const [sRes, uRes, rRes, eRes, pRes] = await Promise.all([
-        fetch('/api/admin/stats').then(r => r.json()).catch(() => ({})),
-        fetch('/api/admin/users').then(r => r.json()).catch(() => []),
-        fetch('/api/runs').then(r => r.json()).catch(() => []),
-        fetch('/api/elements').then(r => r.json()).catch(() => []),
-        fetch('/api/projects').then(r => r.json()).catch(() => [])
+        fetch('/api/admin/stats.php').then(r => r.json()).catch(() => ({})),
+        fetch('/api/admin/users.php').then(r => r.json()).catch(() => []),
+        fetch('/api/runs.php').then(r => r.json()).catch(() => []),
+        fetch('/api/elements.php').then(r => r.json()).catch(() => []),
+        fetch('/api/projects.php').then(r => r.json()).catch(() => [])
       ]);
       stats = { ...stats, ...sRes };
       users = Array.isArray(uRes) ? uRes : [];

@@ -41,7 +41,7 @@ export function authView() {
       const email = f.email.value;
       const password = f.password.value;
       try {
-        const res = await fetch('/api/auth/login', {
+        const res = await fetch('/api/auth/login.php', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email, password })
@@ -93,7 +93,7 @@ export function authView() {
       const email = f.email.value;
       const password = f.password.value;
       try {
-        const res = await fetch('/api/auth/register', {
+        const res = await fetch('/api/auth/register.php', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ name, email, password })
@@ -128,7 +128,7 @@ export function authView() {
       e.preventDefault();
       const email = f.email.value;
       try {
-        await fetch('/api/auth/recover', {
+        await fetch('/api/auth/recover.php', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email })
