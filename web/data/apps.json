@@ -1,6 +1,40 @@
 {
   "apps": [
     {
+      "id": "music-video",
+      "name": "Music Video Studio",
+      "section": "video",
+      "summary": "Complete 7-step music video production studio: song selection & trimming, AI artist, wardrobe, lip-sync, B-roll, timeline arranger & export.",
+      "status": "ready",
+      "pack": "video-h3",
+      "runnable": true,
+      "availability": {
+        "supported": true,
+        "available": true,
+        "capability": "video-generation",
+        "modelName": "MiniMax H3 / LTX-2.5",
+        "reason": null
+      },
+      "available_models": [
+        {
+          "id": "fal:fal-ai/minimax/h3-video",
+          "name": "MiniMax H3 Video",
+          "category": "video"
+        },
+        {
+          "id": "fal:fal-ai/ltx-video",
+          "name": "LTX-2.5 22B",
+          "category": "video"
+        }
+      ],
+      "inputs": [],
+      "presets": [],
+      "outputs": [{"type": "video", "label": "Music Video"}],
+      "models": [],
+      "credits": ["Music Video Studio Pipeline"],
+      "notes": "Full multi-step music video production studio with reusable elements integration."
+    },
+    {
       "id": "figure-3d",
       "name": "3D Figure",
       "section": "image",

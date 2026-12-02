@@ -25,7 +25,7 @@ export async function loadCatalog() {
 
 /** Apps grouped like a store: a card can only sit in one row. */
 export const CATEGORIES = [
-  { id: "create", apps: ["create-image", "cinema-studio", "cinema-video", "z-image", "moss-image", "moodboard", "styles", "video-t2v", "video", "h3-video", "h3-photo", "music", "sfx"] },
+  { id: "create", apps: ["music-video", "create-image", "cinema-studio", "cinema-video", "z-image", "moss-image", "moodboard", "styles", "video-t2v", "video", "h3-video", "h3-photo", "music", "sfx"] },
   { id: "identity", apps: ["character", "character-3", "speak", "talking", "recast", "motion-transfer", "genjutsu", "dub", "character-swap", "face-swap"] },
   { id: "camera", apps: ["camera-moves", "camera-copy", "reshoot", "reframe", "extend-video", "transitions", "angles", "shots", "zooms", "whats-next", "bullet-time-scene", "bullet-time-white", "bullet-time-splash"] },
   { id: "style", apps: ["relight", "style-reference", "mixed-media", "upscale", "upscale-video", "sdr-hdr", "smooth", "remove-bg", "video-remove-bg", "depth-map", "expand-image"] },
@@ -52,7 +52,7 @@ export const VIDEO_TABS = [
 export const videoTabOf = (id) => VIDEO_TABS.find((tab) => tab.apps.includes(id))?.id ?? null;
 
 /** Shown in the top bar next to the studios, like a store's front window. */
-export const FEATURED = [{ id: "recast", tag: "featured" }, { id: "speak", tag: "new" }, { id: "relight", tag: null }];
+export const FEATURED = [{ id: "music-video", tag: "featured" }, { id: "recast", tag: "new" }, { id: "speak", tag: null }];
 
 /** The open models behind the apps, for the top bar's menus. */
 export const MODELS = [
@@ -91,8 +91,8 @@ export function menuGroups(studio) {
 }
 
 /** Big cards on the Explore page, in this order when they have an example. */
-export const START_HERE = ["face-swap", "morph", "mixed-media", "dub", "reshoot"];
-export const HERO = ["effects", "recast", "motion-transfer", "speak", "camera-moves", "talking", "transitions", "vfx-day-to-night", "video-t2v", "relight", "styles"];
+export const START_HERE = ["music-video", "face-swap", "morph", "mixed-media", "dub", "reshoot"];
+export const HERO = ["music-video", "effects", "recast", "motion-transfer", "speak", "camera-moves", "talking", "transitions", "vfx-day-to-night", "video-t2v", "relight", "styles"];
 
 /** Prompt-first apps get the floating composer; upload-first apps get the sidebar. */
 export function layoutOf(app) {

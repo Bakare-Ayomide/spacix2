@@ -1,0 +1,119 @@
+// Global Reusable Elements view: explore, search, filter by category, upload, and manage saved assets.
+import { el, icon } from "./util.js";
+import { t } from "./i18n.js";
+import { reusable, REUSABLE_CATEGORIES } from "./reusable.js";
+import { openViewer } from "./viewer.js";
+
+function renderElementMedia(it) {
+  if (it.category === "audio") {
+    return el("div", { class: "media audio wave", style: { height: "160px", background: "#111", display: "flex", alignItems: "center", justifyContent: "center" } }, icon("audio"));
+  }
+  if (it.url?.match(/\.(mp4|webm|mov)$/i) || it.thumbnail?.match(/\.(mp4|webm|mov)$/i)) {
+    return el("div", { class: "media", style: { height: "160px", background: "#000" } }, el("video", { src: it.url, muted: true, playsinline: true, style: { width: "100%", height: "100%", objectFit: "cover" } }));
+  }
+  return el("div", { class: "media", style: { height: "160px", background: "#000" } },
+    el("img", {
+      src: it.thumbnail || it.url, alt: it.name, style: { width: "100%", height: "100%", objectFit: "cover" },
+      onerror: (e) => {
+        e.target.style.display = "none";
+        e.target.parentElement.append(el("div", { style: { display: "grid", placeItems: "center", height: "100%", color: "var(--dim)" } }, icon("image")));
+      },
+    }));
+}
+
+export function elementsView() {
+  let selectedCat = "all";
+  let query = "";
+
+  const uploadInput = el("input", {
+    type: "file", accept: "image/*,video/*,audio/*", multiple: true, hidden: true,
+    onchange: async () => {
+      const files = uploadInput.files;
+      if (!files?.length) return;
+      for (const file of files) {
+        const url = URL.createObjectURL(file);
+        const cat = file.type.startsWith("audio/") ? "audio" : file.type.startsWith("video/") ? "media" : "media";
+        reusable.add({
+          category: cat,
+          name: file.name,
+          url,
+          thumbnail: url,
+        });
+      }
+      uploadInput.value = "";
+      drawGrid();
+    },
+  });
+
+  const searchInput = el("input", {
+    type: "search", placeholder: "Search reusable elements...",
+    style: { width: "100%", height: "38px", padding: "0 12px", borderRadius: "10px", background: "var(--panel)", border: "1px solid var(--line-2)", color: "var(--ink)", font: "inherit" },
+    oninput: () => { query = searchInput.value.trim().toLowerCase(); drawGrid(); },
+  });
+
+  const pills = el("div", { class: "pills", style: { display: "flex", gap: "6px", flexWrap: "wrap" } });
+  const grid = el("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: "16px", marginTop: "16px" } });
+
+  function drawPills() {
+    pills.replaceChildren(...REUSABLE_CATEGORIES.map((cat) =>
+      el("button", {
+        type: "button", class: "btn small", "aria-pressed": String(selectedCat === cat.id),
+        style: { background: selectedCat === cat.id ? "var(--accent)" : "var(--panel-2)", color: selectedCat === cat.id ? "var(--accent-ink)" : "var(--ink)" },
+        onclick: () => { selectedCat = cat.id; drawPills(); drawGrid(); },
+      }, cat.label)));
+  }
+
+  function drawGrid() {
+    const items = reusable.list(selectedCat).filter((it) => !query || it.name.toLowerCase().includes(query));
+    if (!items.length) {
+      grid.replaceChildren(el("div", { class: "empty", style: { gridColumn: "1 / -1", textAlign: "center", padding: "40px" } }, "No reusable elements found. Upload assets or save them from generation results."));
+      return;
+    }
+
+    grid.replaceChildren(...items.map((it) => {
+      const isAudio = it.category === "audio";
+      const mediaNode = renderElementMedia(it);
+
+      const card = el("div", {
+        class: "m-item", tabindex: "0", role: "button",
+        style: { background: "var(--panel)", border: "1px solid var(--line-2)", borderRadius: "12px", overflow: "hidden", display: "flex", flexDirection: "column", cursor: "pointer" },
+        onclick: () => {
+          openViewer([{ kind: "example", type: isAudio ? "audio" : "image", full: it.url, app: "elements", values: it.meta }], `ex:${it.id}`);
+        },
+      },
+      mediaNode,
+      el("div", { style: { padding: "12px", display: "flex", flexDirection: "column", gap: "6px", flex: 1 } },
+        el("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" } },
+          el("b", { style: { fontSize: "14px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", flex: 1 } }, it.name),
+          el("span", { class: "tag dark", style: { textTransform: "uppercase" } }, it.category)),
+        el("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "auto" } },
+          el("small", { class: "dim" }, new Date(it.created).toLocaleDateString()),
+          el("button", {
+            class: "mini btn ghost danger", type: "button", title: "Delete",
+            onclick: (e) => { e.stopPropagation(); reusable.remove(it.id); drawGrid(); },
+          }, icon("trash")))));
+      return card;
+    }));
+  }
+
+  const off = reusable.on(() => drawGrid());
+  drawPills();
+  drawGrid();
+
+  const page = el("div", { class: "page", style: { padding: "clamp(16px, 3vw, 32px)", maxWidth: "1400px", margin: "0 auto" } },
+    uploadInput,
+    el("div", { class: "sec-head", style: { marginTop: "8px", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px" } },
+      el("div", {},
+        el("h1", { class: "display", style: { margin: 0, fontSize: "clamp(24px, 3.2vw, 40px)" } }, "Global Reusable Elements"),
+        el("p", { class: "dim" }, "Saved songs, characters, wardrobe, environments and media accessible across all studios.")),
+      el("button", { class: "btn lime", type: "button", onclick: () => uploadInput.click() }, icon("upload"), "Upload Asset")),
+    el("div", { style: { display: "flex", gap: "10px", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", marginBottom: "16px", marginTop: "16px" } },
+      pills, searchInput),
+    grid);
+
+  return {
+    node: page,
+    active: "elements",
+    dispose: () => { off(); },
+  };
+}

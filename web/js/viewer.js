@@ -5,6 +5,7 @@ import { byId, promptInput } from "./catalog.js";
 import { fullMedia, thumb, exampleItem, downloadName } from "./media.js";
 import { feed, hooks, deleteButton } from "./feed.js";
 import { flagButton, flags } from "./flags.js";
+import { reusable } from "./reusable.js";
 
 export function openViewer(items, key) {
   if (!items?.length) return () => {};
@@ -69,6 +70,13 @@ export function openViewer(items, key) {
         class: "btn", type: "button",
         onclick: () => { close(); hooks.compare?.(item); },
       }, icon("compare"), t("act.compare")),
+      el("button", {
+        class: "btn", type: "button",
+        onclick: () => {
+          const cat = item.type === "audio" ? "audio" : item.type === "video" ? "media" : "media";
+          reusable.add({ category: cat, name: `${app?.name || item.app} Asset`, url: item.full, thumbnail: item.card || item.full, meta: item.values });
+        },
+      }, icon("box"), "Save to Elements"),
       item.type !== "audio" && hooks.useIn ? el("button", {
         class: "btn", type: "button",
         onclick: (e) => hooks.useIn(e.currentTarget, item, close),

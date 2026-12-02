@@ -10,6 +10,7 @@ import { feed, feedView } from "./feed.js";
 import { openPainter, maskPreview } from "./paint.js";
 import { needNode } from "./models.js";
 import { flagButton, flags } from "./flags.js";
+import { musicVideoStudio } from "./music-video.js";
 
 const FILE_TYPES = new Set(["image", "video", "audio"]);
 const isFile = (inp) => FILE_TYPES.has(inp.type);
@@ -113,6 +114,7 @@ export function workspaceView(appId) {
       app: null,
     };
   }
+  if (appId === "music-video") return musicVideoStudio(app);
 
   const layout = layoutOf(app);
   const values = {};

@@ -7,6 +7,7 @@ import { t } from "./i18n.js";
 import { loadCatalog, byId, lastAppFor, studioOf, FEATURED } from "./catalog.js";
 import { topbar } from "./nav.js";
 import { exploreView, appsView, libraryView } from "./views.js";
+import { elementsView } from "./elements-view.js";
 import { workspaceView, recreate, useIn } from "./workspace.js";
 import { hooks } from "./feed.js";
 import { openViewer } from "./viewer.js";
@@ -33,6 +34,7 @@ function route() {
   }
   if (hash.startsWith("#/apps")) return appsView();
   if (hash.startsWith("#/library")) return libraryView();
+  if (hash.startsWith("#/elements")) return elementsView();
   return exploreView();
 }
 

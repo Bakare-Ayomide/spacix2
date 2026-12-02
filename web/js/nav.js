@@ -8,7 +8,7 @@ import { attachMenus } from "./menu.js";
 export function topbar({ onLang }) {
   const items = [
     ["explore", "#/", "compass"], ["image", "#/image", "image"], ["video", "#/video", "video"], ["audio", "#/audio", "audio"],
-    ["apps", "#/apps", "layers"], ["library", "#/library", "film"],
+    ["apps", "#/apps", "layers"], ["library", "#/library", "film"], ["elements", "#/elements", "box"],
   ];
   const links = new Map();
   const nav = el("nav", { class: "nav-main", "aria-label": "SPACIX" });

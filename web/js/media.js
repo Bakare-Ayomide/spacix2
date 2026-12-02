@@ -6,7 +6,11 @@ import { flagButton } from "./flags.js";
 
 /** A lab example (web/examples/index.json via /api/apps) as a result item. */
 export function exampleItem(app) {
-  const ex = app?.example;
+  const ex = app?.example || (app?.id === "music-video" ? {
+    type: "video",
+    full: "https://media.pixo.video/products/ai-music-video-generator/2026-10-30/dance-cc4bd9c759.mp4",
+    card: "https://media.pixo.video/products/ai-music-video-generator/2026-10-30/dance-cc4bd9c759.mp4",
+  } : null);
   if (!ex?.full) return null;   // an entry with only per-option examples (the app's own case never ran) is not a tile
   const labels = Object.fromEntries(app.inputs.map((i) => [i.id, i]));
   return {
@@ -56,9 +60,21 @@ export function hoverPlay(node, video) {
   node.addEventListener("focusout", () => video.pause());
 }
 
-function loopVideo(src, poster, preload = "none") {
-  const v = el("video", { src, poster: poster || null, loop: true, playsinline: true, preload, muted: true, disablepictureinpicture: true });
+function loopVideo(src, poster, preload = "auto") {
+  const v = el("video", {
+    src,
+    poster: poster || null,
+    loop: true,
+    playsinline: true,
+    preload: "auto",
+    autoplay: true,
+    muted: true,
+    disablepictureinpicture: true,
+    style: { width: "100%", height: "100%", objectFit: "cover" }
+  });
   v.muted = true;
+  v.autoplay = true;
+  setTimeout(() => { v.play().catch(() => {}); }, 50);
   return v;
 }
 
@@ -71,11 +87,11 @@ export function thumb(item, { play = "visible", useFull = false, cls = "" } = {}
   if (!item) return box;
   const src = useFull ? item.full || item.card : item.card || item.full;
   if (item.type === "video" && src) {
-    const isHistory = item.kind === "history";
-    const v = loopVideo(isHistory ? `${src}#t=0.1` : src, item.poster, isHistory ? "metadata" : "none");
+    const v = loopVideo(src, item.poster, "auto");
     box.append(v);
     box._video = v;
     if (play === "visible") playWhenVisible(v);
+    setTimeout(() => v.play().catch(() => {}), 100);
   } else if (item.type === "audio") {
     box.classList.add("audio", "wave");
     if (item.card && extOf(item.card) === "png") box.append(el("img", { src: item.card, alt: "", loading: "lazy" }));
