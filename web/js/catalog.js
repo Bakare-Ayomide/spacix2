@@ -1,21 +1,23 @@
-// The app catalog (/api/apps) and the ways the UI groups it: studios, categories, taglines.
-// Everything about an app's form comes from its app.json; this file only decides where it shows up.
-import { api, store } from "./util.js";
+// The studio app catalog (loaded statically from data/apps.json) and UI grouping helpers.
+// Everything about an app's form comes from apps.json; this file decides where each app appears.
+import { store } from "./util.js";
 import { lang } from "./i18n.js";
 import { localizeApp } from "./app-locale.js";
 
 export let apps = [];
 export const byId = new Map();
 export let draftsAllowed = false;
-export let hosted = false;   // the server runs as a hosted workspace: lab marks are read-only
+export let hosted = true;   // pure frontend mode: show Start Here cards and hide internal lab review flags
 
 const DEV = new URLSearchParams(location.search).has("dev");   // ?dev shows the smoke-test apps
 
 export async function loadCatalog() {
-  const d = await api("/api/apps");
+  const res = await fetch("./data/apps.json");
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const d = await res.json();
   draftsAllowed = Boolean(d.drafts);
-  hosted = Boolean(d.hosted);
-  apps = d.apps.filter((a) => DEV || !a.id.startsWith("smoke")).map((a) => localizeApp(a, () => lang));
+  hosted = d.hosted !== undefined ? Boolean(d.hosted) : true;
+  apps = (d.apps || []).filter((a) => DEV || !a.id.startsWith("smoke")).map((a) => localizeApp(a, () => lang));
   byId.clear();
   for (const a of apps) byId.set(a.id, a);
   return apps;
@@ -52,10 +54,7 @@ export const videoTabOf = (id) => VIDEO_TABS.find((tab) => tab.apps.includes(id)
 /** Shown in the top bar next to the studios, like a store's front window. */
 export const FEATURED = [{ id: "recast", tag: "featured" }, { id: "speak", tag: "new" }, { id: "relight", tag: null }];
 
-/** The open models behind the apps, for the top bar's menus. `file` is a piece of the model file's name: an app that
- *  downloads a matching file uses the model. `app` runs the model on its own. Order matters for modelOf(): an app is
- *  labelled with the first model it uses, so the video and audio models come before FLUX 3 Klein, which many video
- *  apps use only to prepare a frame. */
+/** The open models behind the apps, for the top bar's menus. */
 export const MODELS = [
   { name: "LTX-2.5 22B", file: "ltx-2.5-22b", app: "video", note: ["Image to video, IC-LoRAs and VFX", "Imagen a video, IC-LoRAs y VFX", "Изображение в видео, IC-LoRA и визуальные эффекты"] },
   { name: "MiniMax H3", file: "minimax_h3_", app: "h3-video", note: ["Video with sound, extend, reshoot", "Video con sonido, extender y re-shoot", "Видео со звуком, продолжение и пересъёмка"] },
@@ -72,7 +71,7 @@ export const MODELS = [
   { name: "Z-Image Turbo", file: "z_image_turbo", app: "z-image", note: ["Fast drafts", "Borradores rápidos", "Быстрые черновики"] },
   { name: "FLUX 3 Image Klein", file: "flux3-image-klein", app: "create-image", note: ["Text to image and every edit", "Texto a imagen y todas las ediciones", "Изображения по тексту и любое редактирование"] },
 ];
-export const usesModel = (app, m) => app.models.some((x) => x.name.includes(m.file));
+export const usesModel = (app, m) => (app.models || []).some((x) => x.name.includes(m.file));
 /** The model an app is built on, for a one-line label ("FLUX 3 Image Klein"); null for the model-free apps. */
 export function modelOf(app) {
   return MODELS.find((m) => usesModel(app, m)) ?? null;
@@ -92,13 +91,12 @@ export function menuGroups(studio) {
 }
 
 /** Big cards on the Explore page, in this order when they have an example. */
-// the hosted demo opens with these, each loaded with its lab example: quick first, then the big video models
 export const START_HERE = ["face-swap", "morph", "mixed-media", "dub", "reshoot"];
 export const HERO = ["effects", "recast", "motion-transfer", "speak", "camera-moves", "talking", "transitions", "vfx-day-to-night", "video-t2v", "relight", "styles"];
 
 /** Prompt-first apps get the floating composer; upload-first apps get the sidebar. */
 export function layoutOf(app) {
-  if (app.inputs.some((i) => i.paint)) return "sidebar";   // painting a mask needs the photo in a dropzone
+  if (app.inputs.some((i) => i.paint)) return "sidebar";
   const hasText = app.inputs.some((i) => i.type === "textarea");
   return (app.section === "image" || app.section === "audio") && hasText ? "composer" : "sidebar";
 }

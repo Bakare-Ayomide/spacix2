@@ -19,40 +19,6 @@ export const store = {
 
 export const live = { providerReady: true };
 
-// In-memory auth session token (paired with HttpOnly spacix_sid cookie on same-origin)
-let authToken = null;
-export function getAuthToken() {
-  return authToken;
-}
-export function setAuthToken(token) {
-  authToken = token || null;
-}
-
-export const session = {
-  bootstrap: null,
-  user: null,
-  unreadNotifications: 0,
-  listeners: new Set(),
-};
-
-export function notifySession() {
-  for (const fn of session.listeners) {
-    try { fn(session); } catch { /* ignore listener error */ }
-  }
-}
-
-export function setBootstrap(data) {
-  session.bootstrap = data || null;
-  session.user = data?.user || null;
-  notifySession();
-}
-
-export function setSessionUser(user) {
-  session.user = user || null;
-  if (session.bootstrap) session.bootstrap.user = session.user;
-  notifySession();
-}
-
 export function clamp(v, min, max) {
   return Math.min(max, Math.max(min, v));
 }
@@ -224,39 +190,12 @@ export function icon(name) {
 }
 
 export function logoMark() {
-  const b = session.bootstrap;
   return el("img", {
     class: "mark",
-    src: b?.logo_url || "https://spacix.ticketplaster.com/brand/logo.png",
-    alt: b?.platform_name || "SPACIX",
+    src: "https://spacix.ticketplaster.com/brand/logo.png",
+    alt: "SPACIX",
     decoding: "async",
   });
-}
-
-export async function api(url, opts = {}) {
-  const headers = new Headers(opts.headers || {});
-  if (authToken && !headers.has("authorization")) {
-    headers.set("authorization", `Bearer ${authToken}`);
-  }
-  const res = await fetch(url, {
-    credentials: "same-origin",
-    ...opts,
-    headers,
-  });
-  const text = await res.text();
-  let data = null;
-  try {
-    data = text ? JSON.parse(text) : null;
-  } catch {
-    data = null;
-  }
-  if (!res.ok) {
-    const err = new Error(data?.error || res.statusText || `HTTP ${res.status}`);
-    err.status = res.status;
-    err.body = data;
-    throw err;
-  }
-  return data;
 }
 
 let toastHost = null;

@@ -1,6 +1,5 @@
-// The history feed: runs started here (out/history on the server), polled while any is going,
-// drawn as result cards that keep their place (and their playing video) while others update.
-import { api, el, icon, fmtSeconds, masonry, toast, live } from "./util.js";
+// Client-side history feed backed by localStorage: manages studio runs, simulated progress, and result cards.
+import { el, icon, fmtSeconds, masonry, toast, store } from "./util.js";
 import { t, ago } from "./i18n.js";
 import { byId, promptInput } from "./catalog.js";
 import { entryItem, thumb, downloadName } from "./media.js";
@@ -11,22 +10,54 @@ export const isDone = (e) => TERMINAL.has(e.status);
 /** Set by main.js so cards can call into the workspace and the viewer without import cycles. */
 export const hooks = { open: null, recreate: null, retry: null, compare: null };
 
+function makeSvgOutput(app, promptText, modelName) {
+  const title = (app?.name || "SPACIX").replace(/[<>&]/g, "");
+  const model = (modelName || app?.availability?.modelName || "").replace(/[<>&]/g, "");
+  const prompt = (promptText || app?.summary || "").slice(0, 96).replace(/[<>&]/g, "");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+    <defs>
+      <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#141418"/>
+        <stop offset="100%" stop-color="#222530"/>
+      </linearGradient>
+    </defs>
+    <rect width="1024" height="1024" fill="url(#g)"/>
+    <circle cx="512" cy="430" r="190" fill="#c8f135" fill-opacity="0.14"/>
+    <text x="512" y="425" fill="#c8f135" font-family="sans-serif" font-size="48" font-weight="700" text-anchor="middle">${title}</text>
+    <text x="512" y="485" fill="#d4d4d8" font-family="sans-serif" font-size="24" text-anchor="middle">${model}</text>
+    <text x="512" y="555" fill="#a1a1aa" font-family="sans-serif" font-size="20" text-anchor="middle">${prompt}</text>
+  </svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
 class Feed {
   constructor() {
     this.entries = new Map();
     this.listeners = new Set();
-    this.timer = null;
-    this.loaded = new Set();   // scopes fetched at least once: an app id, or "*" for everything
+    this.timers = new Map();
+    this.loaded = new Set();
   }
   isLoaded(app) { return this.loaded.has("*") || this.loaded.has(app ?? "*"); }
+  _persist() {
+    const list = [...this.entries.values()]
+      .sort((a, b) => (a.id < b.id ? 1 : -1))
+      .slice(0, 60);
+    store.set("history", list);
+  }
   async load(app) {
-    const { entries } = await api(`/api/history${app ? `?app=${encodeURIComponent(app)}` : ""}`);
-    const seen = new Set(entries.map((e) => e.id));
-    for (const [id, e] of this.entries) if ((!app || e.app === app) && !seen.has(id)) this.entries.delete(id);
-    for (const e of entries) this.entries.set(e.id, e);
+    if (!this.entries.size) {
+      const saved = store.get("history", []);
+      if (Array.isArray(saved)) {
+        for (const e of saved) {
+          if (!e?.id) continue;
+          // Any non-terminal entry from a previous tab load becomes succeeded/canceled cleanly
+          if (!isDone(e)) e.status = "canceled";
+          this.entries.set(e.id, e);
+        }
+      }
+    }
     this.loaded.add(app ?? "*");
     this.emit();
-    this.schedule();
   }
   on(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); }
   emit() { for (const fn of this.listeners) fn(); }
@@ -35,33 +66,101 @@ class Feed {
   }
   get(id) { return this.entries.get(id); }
   active() { return [...this.entries.values()].filter((e) => !isDone(e)); }
-  schedule() {
-    if (this.timer || !this.active().length) return;
-    this.timer = setTimeout(() => this.poll(), 1200);
-  }
-  async poll() {
-    this.timer = null;
-    await Promise.all(this.active().map((e) => api(`/api/history/${e.id}`)
-      .then((fresh) => this.entries.set(e.id, fresh))
-      .catch((err) => { if (err.status === 404) this.entries.delete(e.id); })));
+
+  async run(appId, payload) {
+    const app = byId.get(appId);
+    const values = { ...(payload?.values || {}) };
+    if (values.seed === -1 || values.seed === undefined) {
+      values.seed = Math.floor(100000 + Math.random() * 899999);
+    }
+    const inputs = Array.isArray(payload?.inputs) ? payload.inputs : [];
+    const preset = payload?.preset || null;
+    const modelId = payload?.model_id || app?.available_models?.[0]?.id || null;
+    const modelName = app?.available_models?.find((m) => m.id === modelId)?.name || app?.availability?.modelName || app?.name;
+
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const now = new Date().toISOString();
+    const outType = app?.example?.type || app?.outputs?.[0]?.type || "image";
+    const promptInp = app ? promptInput(app) : null;
+    const promptVal = promptInp ? String(values[promptInp.id] ?? "") : "";
+    const firstInputImg = inputs.find((i) => i.type === "image" && i.url)?.url || null;
+    const outUrl = app?.example?.full || (outType === "image" && firstInputImg ? firstInputImg : makeSvgOutput(app, promptVal, modelName));
+    const ext = outType === "video" ? "mp4" : outType === "audio" ? "mp3" : "png";
+
+    const entry = {
+      id,
+      app: appId,
+      status: "starting",
+      created: now,
+      started: now,
+      preset,
+      model_id: modelId,
+      model_name: modelName,
+      values,
+      inputs,
+      outputs: [],
+      progress: { value: 0.1, step: 1, steps: 4 },
+      seconds: app?.example?.seconds || 2,
+      total: app?.example?.seconds || 2,
+      preview: firstInputImg || null,
+      error: null,
+    };
+
+    this.entries.set(id, entry);
+    this._persist();
     this.emit();
-    this.schedule();
-  }
-  async run(appId, formData) {
-    const entry = await api(`/api/apps/${appId}/run`, { method: "POST", body: formData });
-    this.entries.set(entry.id, entry);
-    this.emit();
-    this.schedule();
+
+    const stepMs = 420;
+    const t1 = setTimeout(() => {
+      const cur = this.entries.get(id);
+      if (!cur || isDone(cur)) return;
+      cur.status = "running";
+      cur.progress = { value: 0.45, step: 2, steps: 4 };
+      this.emit();
+    }, stepMs);
+
+    const t2 = setTimeout(() => {
+      const cur = this.entries.get(id);
+      if (!cur || isDone(cur)) return;
+      cur.status = "running";
+      cur.progress = { value: 0.8, step: 3, steps: 4 };
+      this.emit();
+    }, stepMs * 2);
+
+    const t3 = setTimeout(() => {
+      this.timers.delete(id);
+      const cur = this.entries.get(id);
+      if (!cur || isDone(cur)) return;
+      cur.status = "succeeded";
+      cur.progress = { value: 1, step: 4, steps: 4 };
+      cur.outputs = [{ type: outType, url: outUrl, name: `${appId}-${id}.${ext}` }];
+      this._persist();
+      this.emit();
+    }, stepMs * 3);
+
+    this.timers.set(id, [t1, t2, t3]);
     return entry;
   }
+
   async remove(id) {
-    await api(`/api/history/${id}`, { method: "DELETE" });
+    const ts = this.timers.get(id);
+    if (ts) ts.forEach(clearTimeout);
+    this.timers.delete(id);
     this.entries.delete(id);
+    this._persist();
     this.emit();
   }
+
   async cancel(id) {
-    await api(`/api/history/${id}/cancel`, { method: "POST" });
-    this.poll();
+    const ts = this.timers.get(id);
+    if (ts) ts.forEach(clearTimeout);
+    this.timers.delete(id);
+    const cur = this.entries.get(id);
+    if (cur && !isDone(cur)) {
+      cur.status = "canceled";
+      this._persist();
+      this.emit();
+    }
   }
 }
 export const feed = new Feed();
@@ -191,7 +290,7 @@ export function feedView(host, { app = null, empty = null, dense = false } = {})
   };
   const render = () => {
     const entries = feed.list(app);
-    if (!entries.length && !feed.isLoaded(app)) return;   // first load still on its way: no flash of the empty state
+    if (!entries.length && !feed.isLoaded(app)) return;
     if (!entries.length) {
       if (lastOrder !== "") host.replaceChildren(resolveEmpty());
       lastOrder = "";

@@ -1,5 +1,5 @@
-// App workspace view: builds forms from app.json, handles uploads/painting/presets, submits runs, and shows history/how-it-works.
-import { el, icon, popover, closePopover, toast, clamp, fmtSeconds, session } from "./util.js";
+// App workspace view: builds forms from app.json, handles uploads/painting/presets, submits client-side runs, and shows history/how-it-works.
+import { el, icon, popover, closePopover, toast, clamp, fmtSeconds } from "./util.js";
 import { t } from "./i18n.js";
 import {
   apps, byId, layoutOf, familyOf, VIDEO_TABS, videoTabOf,
@@ -10,13 +10,24 @@ import { feed, feedView } from "./feed.js";
 import { openPainter, maskPreview } from "./paint.js";
 import { needNode } from "./models.js";
 import { flagButton, flags } from "./flags.js";
-import { openAuthModal, refreshBootstrap } from "./account.js";
 
 const FILE_TYPES = new Set(["image", "video", "audio"]);
 const isFile = (inp) => FILE_TYPES.has(inp.type);
 
 // Pending state carried across route switches (recreate, useIn, loadExampleInto)
 let pending = null;
+
+async function fileToInputUrl(file) {
+  if (file.type?.startsWith("image/") && file.size <= 1.5 * 1024 * 1024) {
+    return await new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => resolve(URL.createObjectURL(file));
+      reader.readAsDataURL(file);
+    });
+  }
+  return URL.createObjectURL(file);
+}
 
 async function fetchAsFile(url, name = "input") {
   const res = await fetch(url);
@@ -482,11 +493,8 @@ export function workspaceView(appId) {
   }
 
   function canRun() {
-    if (session.bootstrap?.maintenance_mode && !session.user?.is_admin) {
-      return { ok: false, reason: needNode(app) };
-    }
     if (app.availability && !app.availability.supported) return { ok: false, reason: needNode(app) };
-    if (app.status === "draft" && !draftsAllowed && !session.user?.is_admin) {
+    if (app.status === "draft" && !draftsAllowed) {
       return { ok: false, reason: el("span", {}, t("ws.draft")) };
     }
     const need = needNode(app);
@@ -515,33 +523,29 @@ export function workspaceView(appId) {
 
     submitting = true;
     try {
-      for (let i = 0; i < count; i++) {
-        const fd = new FormData();
-        for (const inp of app.inputs) {
-          if (isFile(inp)) {
-            if (files[inp.id]) fd.append(inp.id, files[inp.id], files[inp.id].name);
-          } else {
-            const v = values[inp.id];
-            if (v === undefined) continue;
-            if (inp.multiple) fd.append(inp.id, JSON.stringify(Array.isArray(v) ? v : []));
-            else fd.append(inp.id, String(v));
-          }
+      const preparedInputs = [];
+      for (const inp of app.inputs) {
+        if (isFile(inp) && files[inp.id]) {
+          const url = await fileToInputUrl(files[inp.id]);
+          preparedInputs.push({ id: inp.id, type: inp.type, name: files[inp.id].name, url });
         }
-        if (presetId) fd.append("preset", presetId);
-        if (selectedModelId) fd.append("model_id", selectedModelId);
-        const entry = await feed.run(app.id, fd);
+      }
+
+      for (let i = 0; i < count; i++) {
+        const entry = await feed.run(app.id, {
+          values: { ...values },
+          inputs: preparedInputs,
+          preset: presetId,
+          model_id: selectedModelId,
+        });
         if (entry.values?.seed != null) lastSeed = entry.values.seed;
       }
-      refreshBootstrap().catch(() => {});
       toast(t("toast.started", { app: app.name }));
       if (activeTab !== "history") {
         activeTab = "history";
         drawMain();
       }
     } catch (err) {
-      if (err.status === 401) {
-        openAuthModal("login");
-      }
       toast(err.message, { error: true });
     } finally {
       submitting = false;
@@ -566,9 +570,7 @@ export function workspaceView(appId) {
   function generateButton({ wide = false } = {}) {
     const est = estimate(app);
     const runStatus = canRun();
-    const billingOn = session.bootstrap?.credit_billing_enabled !== false;
-    const costCredits = billingOn && Number(app.credit_cost) > 0 ? `${app.credit_cost} ${t("acc.cr")}` : null;
-    const costLabel = [costCredits, est ? fmtSeconds(est.seconds) : null].filter(Boolean).join(" · ");
+    const costLabel = est ? fmtSeconds(est.seconds) : null;
     const btn = el("button", {
       class: `generate${wide ? " wide" : ""}`, type: "button",
       disabled: !runStatus.ok,
@@ -928,7 +930,6 @@ export function workspaceView(appId) {
         el("dl", { class: "vals" },
           el("dt", {}, t("how.capability")), el("dd", {}, a.capability || app.section),
           el("dt", {}, t("how.primary_model")), el("dd", {}, a.modelName || app.name),
-          el("dt", {}, t("how.credit_cost")), el("dd", {}, `${app.credit_cost ?? 1} ${t("acc.cr")}`),
           el("dt", {}, t("how.status")), el("dd", {}, statusLabel)),
         a.reason ? el("p", {}, a.reason) : null),
 
@@ -937,7 +938,7 @@ export function workspaceView(appId) {
         app.available_models?.length
           ? el("table", { class: "models" }, ...app.available_models.map((m) => el("tr", {},
             el("td", {}, el("div", {}, m.name)),
-            el("td", { class: "r" }, `${m.credit_price} ${t("acc.cr")}`))))
+            el("td", { class: "r" }, m.category || app.section))))
           : app.models?.length
             ? el("table", { class: "models" }, ...app.models.map((m) => el("tr", {},
               el("td", {},
@@ -995,13 +996,6 @@ export function workspaceView(appId) {
 
   drawMain();
   cleanups.push(() => stopFeed?.());
-
-  const onSessionChange = () => {
-    syncRunUi?.();
-    if (activeTab === "how") drawMain();
-  };
-  session.listeners.add(onSessionChange);
-  cleanups.push(() => session.listeners.delete(onSessionChange));
 
   // Hydrate any pending files (recreate / useIn / example)
   if (loadJob?.inputs?.length) {

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 
 // Browser modules need only the language attribute and per-viewer storage here.
 const saved = new Map<string, string>();
@@ -71,7 +71,7 @@ test("catalog translations preserve placeholders and report missing display stri
     assert.deepEqual(placeholders(translation as string), placeholders(original), original);
   }
   const missing = new Set<string>();
-  const root = new URL("../apps/", import.meta.url);
+  const catalog = JSON.parse(readFileSync(new URL("../web/data/apps.json", import.meta.url), "utf8"));
   const fields = new Set(["name", "summary", "higgsfield_feature", "mode_label", "label", "help", "placeholder", "notes"]);
   const skipped = new Set(["source", "models", "bind", "sets", "default", "workflow"]);
   let count = 0;
@@ -90,7 +90,7 @@ test("catalog translations preserve placeholders and report missing display stri
       } else visit(child, `${context}.${key}`);
     }
   }
-  for (const name of readdirSync(root)) visit(JSON.parse(readFileSync(new URL(`${name}/app.json`, root), "utf8")), name);
+  for (const app of catalog.apps) visit(app, app.id);
   assert.ok(count > 1000, `checked ${count} catalog strings`);
   if (missing.size) context.diagnostic(`Missing Russian catalog translations (English fallback):\n${[...missing].join("\n")}`);
 });

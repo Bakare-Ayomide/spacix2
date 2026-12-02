@@ -99,7 +99,7 @@ export function exploreView() {
     ["#/audio", "audio", t("tile.audio.t"), t("tile.audio.d")],
     ["#/apps", "layers", t("tile.apps.t"), t("tile.apps.d")],
     ["#/library", "film", t("tile.library.t"), t("tile.library.d")],
-    ["#/account", "user", t("tile.account.t"), t("tile.account.d")],
+    ["#/app/effects", "spark", byId.get("effects")?.name || "Effects", t("explore.gallery.sub")],
   ];
 
   const promo = el("section", { class: "promo" },

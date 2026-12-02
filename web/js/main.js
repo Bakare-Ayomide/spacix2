@@ -1,16 +1,13 @@
 // Boot and routing. Each route builds a view ({ node, dispose, active }) into <main>.
 //   #/                 Explore         #/apps      the app store       #/app/<id>  an app's workspace
 //   #/image #/video #/audio            the studios (open the last app used there)
-//   #/library          history & examples                               #/account    user profile, credits & projects
-//   #/admin            RBAC-protected Admin Control Centre (admin accounts & first-run bootstrap)
-import { el, closePopover, toast, session } from "./util.js";
+//   #/library          history & examples
+import { el, closePopover, toast } from "./util.js";
 import { t } from "./i18n.js";
 import { loadCatalog, byId, lastAppFor, studioOf, FEATURED } from "./catalog.js";
 import { topbar } from "./nav.js";
 import { exploreView, appsView, libraryView } from "./views.js";
 import { workspaceView, recreate, useIn } from "./workspace.js";
-import { accountView, announcementStrip, refreshBootstrap } from "./account.js";
-import { adminView } from "./admin.js";
 import { hooks } from "./feed.js";
 import { openViewer } from "./viewer.js";
 import { openCompare } from "./compare.js";
@@ -36,8 +33,6 @@ function route() {
   }
   if (hash.startsWith("#/apps")) return appsView();
   if (hash.startsWith("#/library")) return libraryView();
-  if (hash.startsWith("#/account")) return accountView();
-  if (hash.startsWith("#/admin")) return adminView();
   return exploreView();
 }
 
@@ -51,11 +46,9 @@ function render({ keepScroll = false } = {}) {
   bar?.update(view.active);
   if (!keepScroll) window.scrollTo(0, 0);
   const app = view.app;
-  const brand = session.bootstrap?.platform_name || "SPACIX";
-  document.title = app ? `${app.name} · ${brand}` : view.active === "admin" ? `Admin · ${brand}` : brand;
+  document.title = app ? `${app.name} · SPACIX` : "SPACIX";
 }
 
-const strip = announcementStrip();
 function buildBar() {
   const next = topbar({ onLang: () => { buildBar(); render({ keepScroll: true }); } });
   if (bar) {
@@ -65,7 +58,6 @@ function buildBar() {
     document.body.prepend(next.node);
   }
   bar = next;
-  bar.node.after(strip);
 }
 
 hooks.open = (items, key) => openViewer(items, key);
@@ -78,7 +70,6 @@ hooks.rerender = () => render({ keepScroll: true });
 async function boot() {
   document.body.append(main);
   try {
-    await refreshBootstrap();
     await loadCatalog();
     await flags.load();
   } catch (err) {

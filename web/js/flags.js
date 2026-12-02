@@ -1,12 +1,9 @@
-// "Mediocre" marks on the lab examples (/api/flags → lab/flags.json): a toggle on each example so the
-// person reviewing the app can say which results are not good enough; whoever runs the lab reads the file
-// and looks for a better model, LoRA or prompt of the same kind. Keys: "<app>" for the app's example,
-// "<app>/<input>/<option>" for one option of a gallery select (the effects picker).
-import { api, el, icon, toast } from "./util.js";
+// Review marks on studio examples persisted locally in browser storage.
+import { el, icon, store, toast } from "./util.js";
 import { t } from "./i18n.js";
 import { hosted } from "./catalog.js";
 
-let marks = {};
+let marks = store.get("flags", {}) || {};
 const subs = new Set();
 const emit = () => { for (const fn of subs) fn(marks); };
 
@@ -16,12 +13,13 @@ export const flags = {
   keys: () => Object.keys(marks),
   count: () => Object.keys(marks).length,
   async load() {
-    try { marks = (await api("/api/flags")).mediocre || {}; } catch { marks = {}; }
+    marks = store.get("flags", {}) || {};
     emit();
   },
   async set(key, mediocre) {
-    const d = await api("/api/flags", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ key, mediocre }) });
-    marks = d.mediocre || {};
+    if (mediocre) marks[key] = true;
+    else delete marks[key];
+    store.set("flags", marks);
     emit();
   },
   on(fn) { subs.add(fn); return () => subs.delete(fn); },
@@ -44,18 +42,14 @@ function paint(b) {
 export function flagButton(key, { mini = false } = {}) {
   const b = el("button", { class: mini ? "mini flag" : "btn ghost flag", type: "button", "data-flag-key": key, ...(mini ? {} : { "data-flag-label": "1" }) },
     icon("thumbdown"), mini ? null : el("span", {}, ""));
-  if (hosted) b.hidden = true;   // marks are written to lab/flags.json, which a hosted demo does not keep
+  if (hosted) b.hidden = true;
   paint(b);
   b.addEventListener("click", async (ev) => {
     ev.stopPropagation();
     ev.preventDefault();
     const next = !flags.is(key);
-    try {
-      await flags.set(key, next);
-      toast(next ? t("flag.saved") : t("flag.cleared"));
-    } catch (e) {
-      toast(e.message, { error: true });
-    }
+    await flags.set(key, next);
+    toast(next ? t("flag.saved") : t("flag.cleared"));
   });
   return b;
 }

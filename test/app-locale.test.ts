@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 const { localizeApp, RU_APP_TEXT } = await import(new URL("../web/js/app-locale.js", import.meta.url).href);
 
 function freeze(value: any): any {
@@ -26,11 +26,12 @@ function executionData(app: any) {
 }
 
 test("every app preserves all execution data and its frozen source through locale changes", (context) => {
-  const root = new URL("../apps/", import.meta.url);
+  const catalog = JSON.parse(readFileSync(new URL("../web/data/apps.json", import.meta.url), "utf8"));
   const missing: string[] = [];
   let count = 0;
-  for (const folder of readdirSync(root)) {
-    const original = freeze(JSON.parse(readFileSync(new URL(`${folder}/app.json`, root), "utf8")));
+  for (const rawApp of catalog.apps) {
+    const folder = rawApp.id;
+    const original = freeze(structuredClone(rawApp));
     const before = JSON.stringify(original);
     let language = "en";
     const localized = localizeApp(original, () => language);
