@@ -8,6 +8,8 @@ import { loadCatalog, byId, lastAppFor, studioOf, FEATURED } from "./catalog.js"
 import { topbar } from "./nav.js";
 import { exploreView, appsView, libraryView } from "./views.js";
 import { elementsView } from "./elements-view.js";
+import { adminView } from "./admin.js";
+import { authView } from "./auth.js";
 import { workspaceView, recreate, useIn } from "./workspace.js";
 import { hooks } from "./feed.js";
 import { openViewer } from "./viewer.js";
@@ -20,6 +22,8 @@ let current = null;
 
 function route() {
   const hash = location.hash || "#/";
+  if (hash.startsWith("#/admin")) return adminView();
+  if (hash.startsWith("#/auth")) return authView();
   const m = /^#\/app\/([\w-]+)/.exec(hash);
   if (m) {
     const view = workspaceView(m[1]);

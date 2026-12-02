@@ -8,7 +8,7 @@ import { attachMenus } from "./menu.js";
 export function topbar({ onLang }) {
   const items = [
     ["explore", "#/", "compass"], ["image", "#/image", "image"], ["video", "#/video", "video"], ["audio", "#/audio", "audio"],
-    ["apps", "#/apps", "layers"], ["library", "#/library", "film"], ["elements", "#/elements", "box"],
+    ["apps", "#/apps", "layers"], ["library", "#/library", "film"], ["elements", "#/elements", "box"], ["admin", "#/admin", "shield"],
   ];
   const links = new Map();
   const nav = el("nav", { class: "nav-main", "aria-label": "SPACIX" });
@@ -44,11 +44,12 @@ export function topbar({ onLang }) {
   };
 
   const brandName = "SPACIX";
+  const authBtn = el("a", { class: "btn ghost small", href: "#/auth" }, icon("user"), "Account");
   const bar = el("header", { class: "topbar" },
     menuBtn,
     el("a", { class: "logo", href: "#/", "aria-label": brandName }, logoMark(), el("span", { class: "word" }, brandName)),
     nav,
-    el("div", { class: "nav-right" }, langBtn, el("a", { class: "btn lime small cta", href: "#/image" }, icon("spark"), t("nav.create"))));
+    el("div", { class: "nav-right" }, authBtn, langBtn, el("a", { class: "btn lime small cta", href: "#/image" }, icon("spark"), t("nav.create"))));
   attachMenus(bar, links);
 
   return {
