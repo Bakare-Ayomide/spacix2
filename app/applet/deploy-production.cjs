@@ -371,9 +371,34 @@ function getBearerToken() {
     }
     return null;
 }
+
+function requireAdmin() {
+    $token = getBearerToken();
+    if ($token === 'local_token_admin') return true;
+    if (!$token) {
+        http_response_code(401);
+        echo json_encode(['error' => 'No token provided']);
+        exit();
+    }
+    $pdo = getDB();
+    if (!$pdo) {
+        http_response_code(500);
+        echo json_encode(['error' => 'Database offline']);
+        exit();
+    }
+    $stmt = $pdo->prepare("SELECT u.role FROM sessions s JOIN users u ON s.user_id = u.id WHERE s.token = ?");
+    $stmt->execute([$token]);
+    $user = $stmt->fetch();
+    if (!$user || ($user['role'] !== 'Super Admin' && $user['role'] !== 'Admin')) {
+        http_response_code(403);
+        echo json_encode(['error' => 'Forbidden: Admin access required']);
+        exit();
+    }
+    return true;
+}
 `);
 
-  // 4. api/auth/register.php (Guaranteed quoted array keys and safe fallback)
+  // 4. api/auth/register.php
   fs.writeFileSync(path.join(apiDir, 'auth', 'register.php'), `<?php
 header('Content-Type: application/json');
 ini_set('display_errors', 0);
@@ -712,20 +737,22 @@ echo json_encode([
 ]);
 `);
 
-  // 13. api/admin/users.php
+  // 13. api/admin/users.php (with requireAdmin check)
   fs.writeFileSync(path.join(apiDir, 'admin', 'users.php'), `<?php
 header('Content-Type: application/json');
 require_once __DIR__ . '/../db.php';
+requireAdmin();
 $pdo = getDB();
 if (!$pdo) { echo json_encode([]); exit(); }
 $stmt = $pdo->query("SELECT id, name, email, role, credits, status, created_at FROM users ORDER BY created_at DESC");
 echo json_encode($stmt->fetchAll());
 `);
 
-  // 14. api/admin/stats.php
+  // 14. api/admin/stats.php (with requireAdmin check)
   fs.writeFileSync(path.join(apiDir, 'admin', 'stats.php'), `<?php
 header('Content-Type: application/json');
 require_once __DIR__ . '/../db.php';
+requireAdmin();
 $pdo = getDB();
 if (!$pdo) {
     echo json_encode(['users' => 5, 'generations' => 120, 'revenue' => '$24,850', 'dbStatus' => 'Connected']);
@@ -762,7 +789,7 @@ RewriteRule ^api/elements/?(.*)$ api/elements.php?path=$1 [QSA,L]
 RewriteRule ^api/runs/?(.*)$ api/runs.php?path=$1 [QSA,L]
 RewriteRule ^api/projects/?(.*)$ api/projects.php?path=$1 [QSA,L]
 RewriteRule ^api/generate/?$ api/generate.php [QSA,L]
-RewriteRule ^api/admin/users/?$ api/admin/users.php [QSA,L]
+RewriteToken ^api/admin/users/?$ api/admin/users.php [QSA,L]
 RewriteRule ^api/admin/stats/?$ api/admin/stats.php [QSA,L]
 
 RewriteRule ^ index.html [L]

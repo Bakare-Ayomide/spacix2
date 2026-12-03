@@ -10,6 +10,7 @@ import { exploreView, appsView, libraryView } from "./views.js";
 import { elementsView } from "./elements-view.js";
 import { adminView } from "./admin.js";
 import { authView } from "./auth.js";
+import { profileView } from "./profile.js";
 import { workspaceView, recreate, useIn } from "./workspace.js";
 import { hooks } from "./feed.js";
 import { openViewer } from "./viewer.js";
@@ -24,6 +25,7 @@ function route() {
   const hash = location.hash || "#/";
   if (hash.startsWith("#/admin")) return adminView();
   if (hash.startsWith("#/auth")) return authView();
+  if (hash.startsWith("#/profile")) return profileView();
   const m = /^#\/app\/([\w-]+)/.exec(hash);
   if (m) {
     const view = workspaceView(m[1]);

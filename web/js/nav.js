@@ -1,4 +1,4 @@
-// Top navigation bar: studios (hover menus via menu.js), featured apps, language switcher, and create CTA.
+// Top navigation bar: studios, featured apps, language switcher, profile/auth, and create CTA.
 import { el, icon, logoMark, popover, closePopover } from "./util.js";
 import { t, lang, LANGS, setLang } from "./i18n.js";
 import { byId, FEATURED } from "./catalog.js";
@@ -6,10 +6,26 @@ import { attachMenus } from "./menu.js";
 
 /** Build the bar once; update() marks the current page. */
 export function topbar({ onLang }) {
+  let user = null;
+  let isAdmin = false;
+  try {
+    const userStr = localStorage.getItem('spacix_user');
+    if (userStr) {
+      user = JSON.parse(userStr);
+      if (user && (user.role === 'Super Admin' || user.role === 'Admin')) {
+        isAdmin = true;
+      }
+    }
+  } catch (e) {}
+
   const items = [
     ["explore", "#/", "compass"], ["image", "#/image", "image"], ["video", "#/video", "video"], ["audio", "#/audio", "audio"],
-    ["apps", "#/apps", "layers"], ["library", "#/library", "film"], ["elements", "#/elements", "box"], ["admin", "#/admin", "shield"],
+    ["apps", "#/apps", "layers"], ["library", "#/library", "film"], ["elements", "#/elements", "box"],
   ];
+  if (isAdmin) {
+    items.push(["admin", "#/admin", "shield"]);
+  }
+
   const links = new Map();
   const nav = el("nav", { class: "nav-main", "aria-label": "SPACIX" });
   for (const [key, hash] of items) {
@@ -44,7 +60,7 @@ export function topbar({ onLang }) {
   };
 
   const brandName = "SPACIX";
-  const authBtn = el("a", { class: "btn ghost small", href: "#/auth" }, icon("user"), "Account");
+  const authBtn = el("a", { class: "btn ghost small", href: user ? "#/profile" : "#/auth" }, icon("user"), user ? (user.name || "Account") : "Sign In");
   const bar = el("header", { class: "topbar" },
     menuBtn,
     el("a", { class: "logo", href: "#/", "aria-label": brandName }, logoMark(), el("span", { class: "word" }, brandName)),
