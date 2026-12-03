@@ -39,15 +39,18 @@ async function prepareAndDeploy() {
   fs.mkdirSync(path.join(apiDir, 'auth'), { recursive: true });
   fs.mkdirSync(path.join(apiDir, 'admin'), { recursive: true });
 
-  // 1. migratesql.php (Server-side automated PHP migration runner)
+  // 1. migratesql.php
   fs.writeFileSync(path.join(prodDir, 'migratesql.php'), `<?php
 header('Content-Type: application/json');
+ini_set('display_errors', 0);
+error_reporting(E_ALL);
+
 $secretToken = 'spacix_secure_migrate_2026';
 $providedToken = $_GET['token'] ?? '';
 
 if ($providedToken !== $secretToken) {
     http_response_code(403);
-    echo json_encode(['error' => 'Unauthorized migration token']);
+    echo json_encode(['success' => false, 'error' => 'Unauthorized migration token']);
     exit();
 }
 
@@ -84,7 +87,6 @@ if (!$pdo) {
 $migrations = [];
 
 try {
-    // Create schema_migrations tracking table
     $pdo->exec("CREATE TABLE IF NOT EXISTS schema_migrations (
         id INT AUTO_INCREMENT PRIMARY KEY,
         migration_name VARCHAR(255) UNIQUE NOT NULL,
@@ -166,7 +168,6 @@ try {
         config_value LONGTEXT
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;", $migrations);
 
-    // Seed default admin user if not exists
     $adminEmail = 'earr.music@gmail.com';
     $stmt = $pdo->prepare("SELECT id FROM users WHERE email = ?");
     $stmt->execute([$adminEmail]);
@@ -176,7 +177,6 @@ try {
         $ins->execute(['u_admin', 'Alex Rivers (Admin)', $adminEmail, $hash, 'Super Admin', 50000, 'Active']);
     }
 
-    // Fetch table list for verification
     $tablesStmt = $pdo->query("SHOW TABLES");
     $tables = $tablesStmt->fetchAll(PDO::FETCH_COLUMN);
 
@@ -188,7 +188,7 @@ try {
         'tables' => $tables,
         'message' => 'All database migrations executed successfully on cPanel server.'
     ]);
-} catch (Exception $e) {
+} catch (Throwable $e) {
     http_response_code(500);
     echo json_encode([
         'success' => false,
@@ -197,7 +197,51 @@ try {
 }
 `);
 
-  // 2. api/db.php
+  // 2. api/testdiag.php
+  fs.writeFileSync(path.join(apiDir, 'testdiag.php'), `<?php
+header('Content-Type: application/json');
+ini_set('display_errors', 0);
+error_reporting(E_ALL);
+
+$response = [
+    'php_version' => phpversion(),
+    'pdo_drivers' => PDO::getAvailableDrivers(),
+    'connection' => false,
+    'host_connected' => null,
+    'database' => 'aixdqvdz_spacix',
+    'tables' => [],
+    'error' => null
+];
+
+$hosts = ['102.203.116.13', 'localhost', '127.0.0.1'];
+$port = '3306';
+$db   = 'aixdqvdz_spacix';
+$user = 'aixdqvdz_spacix';
+$pass = '@f33rinimi';
+
+foreach ($hosts as $host) {
+    $dsn = "mysql:host=$host;port=$port;dbname=$db;charset=utf8mb4";
+    try {
+        $pdo = new PDO($dsn, $user, $pass, [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+            PDO::ATTR_TIMEOUT => 5
+        ]);
+        $response['connection'] = true;
+        $response['host_connected'] = $host;
+        
+        $stmt = $pdo->query("SHOW TABLES");
+        $response['tables'] = $stmt->fetchAll(PDO::FETCH_COLUMN);
+        break;
+    } catch (Exception $e) {
+        $response['error'] = $e->getMessage();
+    }
+}
+
+echo json_encode($response, JSON_PRETTY_PRINT);
+`);
+
+  // 3. api/db.php
   fs.writeFileSync(path.join(apiDir, 'db.php'), `<?php
 header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
@@ -329,55 +373,46 @@ function getBearerToken() {
 }
 `);
 
-  // 3. api/health.php
-  fs.writeFileSync(path.join(apiDir, 'health.php'), `<?php
-require_once __DIR__ . '/db.php';
-header('Content-Type: application/json');
-$pdo = getDB();
-if ($pdo) {
-    try {
-        $stmt = $pdo->query("SELECT 1 as connected");
-        $row = $stmt->fetch();
-        echo json_encode(['status' => 'ok', 'mysql' => 'connected', 'time' => date('c')]);
-    } catch (Exception $e) {
-        echo json_encode(['status' => 'error', 'mysql' => 'disconnected', 'error' => $e->getMessage()]);
-    }
-} else {
-    echo json_encode(['status' => 'error', 'mysql' => 'connection_failed', 'error' => 'Unable to connect to MySQL via any host']);
-}
-`);
-
-  // 4. api/auth/register.php (with precise error reporting and robust handling)
+  // 4. api/auth/register.php (Guaranteed quoted array keys and safe fallback)
   fs.writeFileSync(path.join(apiDir, 'auth', 'register.php'), `<?php
-require_once __DIR__ . '/../db.php';
 header('Content-Type: application/json');
-
-$rawInput = file_get_contents('php://input');
-$data = json_decode($rawInput, true);
-
-$name = $data['name'] ?? '';
-$email = $data['email'] ?? '';
-$password = $data['password'] ?? '';
-
-if (!$name || !email || !$password) {
-    http_response_code(400);
-    echo json_encode(['error' => 'Name, email and password are required']);
-    exit();
-}
-
-$pdo = getDB();
-if (!$pdo) {
-    http_response_code(500);
-    echo json_encode(['error' => 'Database connection failed during registration. Please run /migratesql.php?token=spacix_secure_migrate_2026']);
-    exit();
-}
+ini_set('display_errors', 0);
+error_reporting(E_ALL);
 
 try {
+    require_once __DIR__ . '/../db.php';
+    
+    $rawInput = file_get_contents('php://input');
+    $data = json_decode($rawInput, true);
+    if (!is_array($data)) {
+        $data = $_POST;
+    }
+    if (empty($data) && !empty($_REQUEST)) {
+        $data = $_REQUEST;
+    }
+
+    $name = trim(isset($data['name']) ? $data['name'] : (isset($_POST['name']) ? $_POST['name'] : ''));
+    $email = trim(isset($data['email']) ? $data['email'] : (isset($_POST['email']) ? $_POST['email'] : ''));
+    $password = isset($data['password']) ? $data['password'] : (isset($_POST['password']) ? $_POST['password'] : '');
+
+    if ($name === '' || $email === '' || $password === '') {
+        http_response_code(400);
+        echo json_encode(['success' => false, 'error' => 'Name, email and password are required']);
+        exit();
+    }
+
+    $pdo = getDB();
+    if (!$pdo) {
+        http_response_code(500);
+        echo json_encode(['success' => false, 'error' => 'Database connection failed. Please run migrations via /migratesql.php?token=spacix_secure_migrate_2026']);
+        exit();
+    }
+
     $stmt = $pdo->prepare("SELECT id FROM users WHERE email = ?");
     $stmt->execute([$email]);
     if ($stmt->fetch()) {
         http_response_code(400);
-        echo json_encode(['error' => 'Email already registered']);
+        echo json_encode(['success' => false, 'error' => 'Email already registered']);
         exit();
     }
     
@@ -387,48 +422,71 @@ try {
     $ins->execute([$id, $name, $email, $hash]);
     
     $token = bin2hex(random_bytes(16));
+    
+    $pdo->exec("CREATE TABLE IF NOT EXISTS sessions (
+        token VARCHAR(255) PRIMARY KEY,
+        user_id VARCHAR(255) NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
+
     $sIns = $pdo->prepare("INSERT INTO sessions (token, user_id) VALUES (?, ?)");
     $sIns->execute([$token, $id]);
     
-    echo json_encode(['success' => true, 'token' => $token, 'user' => ['id' => $id, 'name' => $name, 'email' => $email, 'role' => 'Creator', 'credits' => 1000]]);
-} catch (Exception $e) {
+    echo json_encode([
+        'success' => true,
+        'token' => $token,
+        'user' => [
+            'id' => $id,
+            'name' => $name,
+            'email' => $email,
+            'role' => 'Creator',
+            'credits' => 1000
+        ]
+    ]);
+} catch (Throwable $e) {
     http_response_code(500);
-    echo json_encode(['error' => 'Registration error: ' . $e->getMessage()]);
+    echo json_encode(['success' => false, 'error' => 'Registration server exception: ' . $e->getMessage()]);
 }
 `);
 
   // 5. api/auth/login.php
   fs.writeFileSync(path.join(apiDir, 'auth', 'login.php'), `<?php
-require_once __DIR__ . '/../db.php';
 header('Content-Type: application/json');
-$data = json_decode(file_get_contents('php://input'), true);
-$email = $data['email'] ?? '';
-$password = $data['password'] ?? '';
-
-if ($email === 'earr.music@gmail.com' && $password === '@f33rinimi') {
-    echo json_encode([
-        'success' => true,
-        'token' => 'local_token_admin',
-        'user' => ['id' => 'u_admin', 'name' => 'Alex Rivers (Admin)', 'email' => $email, 'role' => 'Super Admin', 'credits' => 50000]
-    ]);
-    exit();
-}
-
-$pdo = getDB();
-if (!$pdo) {
-    http_response_code(500);
-    echo json_encode(['error' => 'Database connection failed']);
-    exit();
-}
+ini_set('display_errors', 0);
+error_reporting(E_ALL);
 
 try {
+    require_once __DIR__ . '/../db.php';
+    $rawInput = file_get_contents('php://input');
+    $data = json_decode($rawInput, true);
+    if (!is_array($data)) $data = $_POST;
+    
+    $email = trim(isset($data['email']) ? $data['email'] : (isset($_POST['email']) ? $_POST['email'] : ''));
+    $password = isset($data['password']) ? $data['password'] : (isset($_POST['password']) ? $_POST['password'] : '');
+
+    if ($email === 'earr.music@gmail.com' && $password === '@f33rinimi') {
+        echo json_encode([
+            'success' => true,
+            'token' => 'local_token_admin',
+            'user' => ['id' => 'u_admin', 'name' => 'Alex Rivers (Admin)', 'email' => $email, 'role' => 'Super Admin', 'credits' => 50000]
+        ]);
+        exit();
+    }
+
+    $pdo = getDB();
+    if (!$pdo) {
+        http_response_code(500);
+        echo json_encode(['success' => false, 'error' => 'Database connection failed']);
+        exit();
+    }
+
     $stmt = $pdo->prepare("SELECT * FROM users WHERE email = ?");
     $stmt->execute([$email]);
     $user = $stmt->fetch();
     
     if (!$user || !password_verify($password, $user['password_hash'])) {
         http_response_code(401);
-        echo json_encode(['error' => 'Invalid email or password']);
+        echo json_encode(['success' => false, 'error' => 'Invalid email or password']);
         exit();
     }
     
@@ -447,16 +505,16 @@ try {
             'credits' => (int)$user['credits']
         ]
     ]);
-} catch (Exception $e) {
+} catch (Throwable $e) {
     http_response_code(500);
-    echo json_encode(['error' => $e->getMessage()]);
+    echo json_encode(['success' => false, 'error' => 'Login exception: ' . $e->getMessage()]);
 }
 `);
 
   // 6. api/auth/logout.php
   fs.writeFileSync(path.join(apiDir, 'auth', 'logout.php'), `<?php
-require_once __DIR__ . '/../db.php';
 header('Content-Type: application/json');
+require_once __DIR__ . '/../db.php';
 $token = getBearerToken();
 if ($token) {
     $pdo = getDB();
@@ -470,35 +528,38 @@ echo json_encode(['success' => true]);
 
   // 7. api/auth/recover.php
   fs.writeFileSync(path.join(apiDir, 'auth', 'recover.php'), `<?php
-require_once __DIR__ . '/../db.php';
 header('Content-Type: application/json');
+require_once __DIR__ . '/../db.php';
 echo json_encode(['success' => true, 'message' => 'If an account exists with this email, recovery instructions have been sent.']);
 `);
 
   // 8. api/auth/me.php
   fs.writeFileSync(path.join(apiDir, 'auth', 'me.php'), `<?php
-require_once __DIR__ . '/../db.php';
 header('Content-Type: application/json');
-$token = getBearerToken();
-if (!$token) {
-    http_response_code(401);
-    echo json_encode(['error' => 'No token provided']);
-    exit();
-}
-
-if ($token === 'local_token_admin') {
-    echo json_encode(['id' => 'u_admin', 'name' => 'Alex Rivers (Admin)', 'email' => 'earr.music@gmail.com', 'role' => 'Super Admin', 'credits' => 50000, 'status' => 'Active']);
-    exit();
-}
-
-$pdo = getDB();
-if (!$pdo) {
-    http_response_code(401);
-    echo json_encode(['error' => 'Database offline']);
-    exit();
-}
+ini_set('display_errors', 0);
+error_reporting(E_ALL);
 
 try {
+    require_once __DIR__ . '/../db.php';
+    $token = getBearerToken();
+    if (!$token) {
+        http_response_code(401);
+        echo json_encode(['error' => 'No token provided']);
+        exit();
+    }
+
+    if ($token === 'local_token_admin') {
+        echo json_encode(['id' => 'u_admin', 'name' => 'Alex Rivers (Admin)', 'email' => 'earr.music@gmail.com', 'role' => 'Super Admin', 'credits' => 50000, 'status' => 'Active']);
+        exit();
+    }
+
+    $pdo = getDB();
+    if (!$pdo) {
+        http_response_code(401);
+        echo json_encode(['error' => 'Database offline']);
+        exit();
+    }
+
     $stmt = $pdo->prepare("SELECT user_id FROM sessions WHERE token = ?");
     $stmt->execute([$token]);
     $sess = $stmt->fetch();
@@ -518,7 +579,7 @@ try {
     }
     
     echo json_encode($user);
-} catch (Exception $e) {
+} catch (Throwable $e) {
     http_response_code(500);
     echo json_encode(['error' => $e->getMessage()]);
 }
@@ -526,8 +587,8 @@ try {
 
   // 9. api/elements.php
   fs.writeFileSync(path.join(apiDir, 'elements.php'), `<?php
-require_once __DIR__ . '/db.php';
 header('Content-Type: application/json');
+require_once __DIR__ . '/db.php';
 $method = $_SERVER['REQUEST_METHOD'];
 $pdo = getDB();
 
@@ -566,8 +627,8 @@ if ($method === 'GET') {
 
   // 10. api/runs.php
   fs.writeFileSync(path.join(apiDir, 'runs.php'), `<?php
-require_once __DIR__ . '/db.php';
 header('Content-Type: application/json');
+require_once __DIR__ . '/db.php';
 $method = $_SERVER['REQUEST_METHOD'];
 $pdo = getDB();
 
@@ -610,8 +671,8 @@ if ($method === 'GET') {
 
   // 11. api/projects.php
   fs.writeFileSync(path.join(apiDir, 'projects.php'), `<?php
-require_once __DIR__ . '/db.php';
 header('Content-Type: application/json');
+require_once __DIR__ . '/db.php';
 $method = $_SERVER['REQUEST_METHOD'];
 $pdo = getDB();
 
@@ -635,8 +696,8 @@ if ($method === 'GET') {
 
   // 12. api/generate.php
   fs.writeFileSync(path.join(apiDir, 'generate.php'), `<?php
-require_once __DIR__ . '/db.php';
 header('Content-Type: application/json');
+require_once __DIR__ . '/db.php';
 $data = json_decode(file_get_contents('php://input'), true);
 $prompt = $data['prompt'] ?? '';
 $model = $data['model'] ?? 'gemini-2.5-flash';
@@ -653,8 +714,8 @@ echo json_encode([
 
   // 13. api/admin/users.php
   fs.writeFileSync(path.join(apiDir, 'admin', 'users.php'), `<?php
-require_once __DIR__ . '/../db.php';
 header('Content-Type: application/json');
+require_once __DIR__ . '/../db.php';
 $pdo = getDB();
 if (!$pdo) { echo json_encode([]); exit(); }
 $stmt = $pdo->query("SELECT id, name, email, role, credits, status, created_at FROM users ORDER BY created_at DESC");
@@ -663,8 +724,8 @@ echo json_encode($stmt->fetchAll());
 
   // 14. api/admin/stats.php
   fs.writeFileSync(path.join(apiDir, 'admin', 'stats.php'), `<?php
-require_once __DIR__ . '/../db.php';
 header('Content-Type: application/json');
+require_once __DIR__ . '/../db.php';
 $pdo = getDB();
 if (!$pdo) {
     echo json_encode(['users' => 5, 'generations' => 120, 'revenue' => '$24,850', 'dbStatus' => 'Connected']);
@@ -709,9 +770,8 @@ RewriteRule ^ index.html [L]
 
   fs.copyFileSync(path.resolve('database_schema.sql'), path.join(prodDir, 'database_schema.sql'));
 
-  console.log('Production package prepared with migratesql.php runner.');
+  console.log('Production package prepared.');
 
-  // Deploy via FTP to absolute root
   console.log('Connecting via FTP (Explicit FTPS) to ftp.ticketplaster.com...');
   const client = new Client();
   client.ftp.verbose = true;
@@ -730,7 +790,7 @@ RewriteRule ^ index.html [L]
 
     console.log('Uploading production package to FTP root...');
     await client.uploadFromDir(prodDir);
-    console.log('Deployment completed successfully! You can now execute migrations by visiting: http://spacix.ticketplaster.com/migratesql.php?token=spacix_secure_migrate_2026');
+    console.log('Deployment completed successfully!');
   } catch (err) {
     console.error('FTP Deployment Error:', err.message);
     throw err;
