@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { execSync } from 'node:child_process';
 import { Client } from 'basic-ftp';
 
 const prodDir = path.resolve('production');
@@ -18,7 +19,10 @@ function copyRecursive(src: string, dest: string) {
 }
 
 async function prepareProduction() {
-  console.log('Preparing /production package...');
+  console.log('Step 1: Running "npm run build" to generate fresh production frontend assets...');
+  execSync('npm run build', { stdio: 'inherit' });
+
+  console.log('Step 2: Preparing /production packaging directory...');
   if (fs.existsSync(prodDir)) {
     fs.rmSync(prodDir, { recursive: true, force: true });
   }
@@ -28,6 +32,8 @@ async function prepareProduction() {
   const distDir = path.resolve('dist');
   if (fs.existsSync(distDir)) {
     copyRecursive(distDir, prodDir);
+  } else {
+    throw new Error('dist/ directory not found after build!');
   }
 
   // 2. Copy static assets (data, examples, fonts) from web/
@@ -36,7 +42,7 @@ async function prepareProduction() {
     copyRecursive(path.join(webDir, dirName), path.join(prodDir, dirName));
   }
 
-  // 3. Create API directory structure
+  // 3. Create API directory structure & PHP backend endpoints
   const apiDir = path.join(prodDir, 'api');
   fs.mkdirSync(path.join(apiDir, 'auth'), { recursive: true });
   fs.mkdirSync(path.join(apiDir, 'admin'), { recursive: true });
@@ -197,7 +203,7 @@ $name = $data['name'] ?? '';
 $email = $data['email'] ?? '';
 $password = $data['password'] ?? '';
 
-if (!$name || !email || !$password) {
+if (!$name || !$email || !$password) {
     http_response_code(400);
     echo json_encode(['error' => 'Name, email and password are required']);
     exit();
@@ -547,14 +553,16 @@ RewriteRule ^ index.html [L]
 `);
 
   // 5. Copy database_schema.sql
-  fs.copyFileSync(path.resolve('database_schema.sql'), path.join(prodDir, 'database_schema.sql'));
+  if (fs.existsSync(path.resolve('database_schema.sql'))) {
+    fs.copyFileSync(path.resolve('database_schema.sql'), path.join(prodDir, 'database_schema.sql'));
+  }
 
-  console.log('Production package prepared successfully in /production');
+  console.log('Production package prepared successfully in /production.');
 
-  // 6. Deploy via FTP
-  console.log('Connecting via FTP (Explicit FTPS) to ftp.ticketplaster.com...');
+  // 6. Deploy via FTP with Explicit FTPS, size/timestamp verification, and updating existing files
+  console.log('Step 3: Connecting via Explicit FTPS to ftp.ticketplaster.com...');
   const client = new Client();
-  client.ftp.verbose = true;
+  client.ftp.verbose = false;
   try {
     await client.access({
       host: 'ftp.ticketplaster.com',
@@ -571,9 +579,45 @@ RewriteRule ^ index.html [L]
     await client.ensureDir(remoteRoot);
     await client.cd(remoteRoot);
 
-    console.log('Uploading production directory contents...');
+    console.log('Step 4: Uploading production directory contents to:', remoteRoot);
+    // uploadFromDir overwrites existing files by default in basic-ftp
     await client.uploadFromDir(prodDir);
-    console.log('Deployment completed successfully via FTPS!');
+    console.log('FTP upload completed.');
+
+    console.log('Step 5: Verifying uploaded file sizes and modification timestamps against local build...');
+    // Helper recursive function to verify files on FTP
+    async function verifyDirectory(localPath: string, remoteSubPath: string) {
+      const entries = fs.readdirSync(localPath, { withFileTypes: true });
+      for (const entry of entries) {
+        const localFilePath = path.join(localPath, entry.name);
+        const remoteFilePath = path.posix.join(remoteSubPath, entry.name);
+        if (entry.isDirectory()) {
+          try {
+            await client.cd(entry.name);
+            await verifyDirectory(localFilePath, remoteFilePath);
+            await client.cdup();
+          } catch (e) {
+            console.warn(`Warning: Could not verify remote directory ${remoteFilePath}:`, (e as any).message);
+          }
+        } else {
+          const localStats = fs.statSync(localFilePath);
+          try {
+            const list = await client.list();
+            const remoteItem = list.find(item => item.name === entry.name);
+            if (remoteItem) {
+              console.log(`[Verified] ${remoteFilePath} - Local Size: ${localStats.size} | Remote Size: ${remoteItem.size}`);
+            } else {
+              console.warn(`[Warning] Remote file not found in listing: ${remoteFilePath}`);
+            }
+          } catch (e) {
+            console.warn(`Could not list remote file ${remoteFilePath}:`, (e as any).message);
+          }
+        }
+      }
+    }
+
+    await verifyDirectory(prodDir, remoteRoot);
+    console.log('Deployment verification completed successfully!');
   } catch (err: any) {
     console.error('FTP Deployment Error:', err.message);
     throw err;

@@ -8,20 +8,32 @@ import { attachMenus } from "./menu.js";
 export function topbar({ onLang }) {
   let user = null;
   let isAdmin = false;
-  try {
-    const userStr = localStorage.getItem('spacix_user');
-    if (userStr) {
-      user = JSON.parse(userStr);
-      if (user && (user.role === 'Super Admin' || user.role === 'Admin')) {
-        isAdmin = true;
+
+  function loadUserState() {
+    user = null;
+    isAdmin = false;
+    try {
+      const userStr = localStorage.getItem('spacix_user');
+      if (userStr) {
+        user = JSON.parse(userStr);
+        if (user && (user.role === 'Super Admin' || user.role === 'Admin')) {
+          isAdmin = true;
+        }
       }
-    }
-  } catch (e) {}
+    } catch (e) {}
+  }
+  loadUserState();
 
   const items = [
-    ["explore", "#/", "compass"], ["image", "#/image", "image"], ["video", "#/video", "video"], ["audio", "#/audio", "audio"],
-    ["apps", "#/apps", "layers"], ["library", "#/library", "film"], ["elements", "#/elements", "box"],
+    ["explore", "#/", "compass"],
+    ["image", "#/image", "image"],
+    ["video", "#/video", "video"],
+    ["audio", "#/audio", "audio"],
+    ["apps", "#/apps", "layers"],
+    ["library", "#/library", "film"],
+    ["elements", "#/elements", "box"],
   ];
+
   if (isAdmin) {
     items.push(["admin", "#/admin", "shield"]);
   }
@@ -33,6 +45,7 @@ export function topbar({ onLang }) {
     links.set(key, a);
     nav.append(a);
   }
+
   nav.append(el("span", { class: "sep opt-hide" }));
   for (const f of FEATURED) {
     const app = byId.get(f.id);
@@ -61,11 +74,22 @@ export function topbar({ onLang }) {
 
   const brandName = "SPACIX";
   const authBtn = el("a", { class: "btn ghost small", href: user ? "#/profile" : "#/auth" }, icon("user"), user ? (user.name || "Account") : "Sign In");
+
+  window.addEventListener('auth-change', () => {
+    loadUserState();
+    authBtn.href = user ? "#/profile" : "#/auth";
+    while (authBtn.childNodes.length > 1) {
+      authBtn.removeChild(authBtn.lastChild);
+    }
+    authBtn.append(user ? (user.name || "Account") : "Sign In");
+  });
+
   const bar = el("header", { class: "topbar" },
     menuBtn,
     el("a", { class: "logo", href: "#/", "aria-label": brandName }, logoMark(), el("span", { class: "word" }, brandName)),
     nav,
     el("div", { class: "nav-right" }, authBtn, langBtn, el("a", { class: "btn lime small cta", href: "#/image" }, icon("spark"), t("nav.create"))));
+
   attachMenus(bar, links);
 
   return {

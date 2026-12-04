@@ -1,0 +1,20 @@
+RewriteEngine On
+
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+RewriteRule ^api/auth/register/?$ api/auth/register.php [QSA,L]
+RewriteRule ^api/auth/login/?$ api/auth/login.php [QSA,L]
+RewriteRule ^api/auth/logout/?$ api/auth/logout.php [QSA,L]
+RewriteRule ^api/auth/recover/?$ api/auth/recover.php [QSA,L]
+RewriteRule ^api/auth/me/?$ api/auth/me.php [QSA,L]
+RewriteRule ^api/health/?$ api/health.php [QSA,L]
+RewriteRule ^api/elements/?(.*)$ api/elements.php?path=$1 [QSA,L]
+RewriteRule ^api/runs/?(.*)$ api/runs.php?path=$1 [QSA,L]
+RewriteRule ^api/projects/?(.*)$ api/projects.php?path=$1 [QSA,L]
+RewriteRule ^api/generate/?$ api/generate.php [QSA,L]
+RewriteRule ^api/admin/users/?$ api/admin/users.php [QSA,L]
+RewriteRule ^api/admin/stats/?$ api/admin/stats.php [QSA,L]
+
+RewriteRule ^ index.html [L]

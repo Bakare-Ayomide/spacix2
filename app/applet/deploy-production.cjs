@@ -1,6 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
-const mysql = require('mysql2/promise');
+const { execSync } = require('node:child_process');
 const { Client } = require('basic-ftp');
 
 const prodDir = path.resolve('production');
@@ -19,7 +19,10 @@ function copyRecursive(src, dest) {
 }
 
 async function prepareAndDeploy() {
-  console.log('Preparing /production package...');
+  console.log('Step 1: Running "npm run build" to compile latest frontend changes...');
+  execSync('npm run build', { stdio: 'inherit' });
+
+  console.log('Step 2: Preparing /production packaging directory...');
   if (fs.existsSync(prodDir)) {
     fs.rmSync(prodDir, { recursive: true, force: true });
   }
@@ -28,6 +31,8 @@ async function prepareAndDeploy() {
   const distDir = path.resolve('dist');
   if (fs.existsSync(distDir)) {
     copyRecursive(distDir, prodDir);
+  } else {
+    throw new Error('dist/ directory not found after build!');
   }
 
   const webDir = path.resolve('web');
@@ -737,7 +742,7 @@ echo json_encode([
 ]);
 `);
 
-  // 13. api/admin/users.php (with requireAdmin check)
+  // 13. api/admin/users.php
   fs.writeFileSync(path.join(apiDir, 'admin', 'users.php'), `<?php
 header('Content-Type: application/json');
 require_once __DIR__ . '/../db.php';
@@ -748,7 +753,7 @@ $stmt = $pdo->query("SELECT id, name, email, role, credits, status, created_at F
 echo json_encode($stmt->fetchAll());
 `);
 
-  // 14. api/admin/stats.php (with requireAdmin check)
+  // 14. api/admin/stats.php
   fs.writeFileSync(path.join(apiDir, 'admin', 'stats.php'), `<?php
 header('Content-Type: application/json');
 require_once __DIR__ . '/../db.php';
@@ -789,7 +794,7 @@ RewriteRule ^api/elements/?(.*)$ api/elements.php?path=$1 [QSA,L]
 RewriteRule ^api/runs/?(.*)$ api/runs.php?path=$1 [QSA,L]
 RewriteRule ^api/projects/?(.*)$ api/projects.php?path=$1 [QSA,L]
 RewriteRule ^api/generate/?$ api/generate.php [QSA,L]
-RewriteToken ^api/admin/users/?$ api/admin/users.php [QSA,L]
+RewriteRule ^api/admin/users/?$ api/admin/users.php [QSA,L]
 RewriteRule ^api/admin/stats/?$ api/admin/stats.php [QSA,L]
 
 RewriteRule ^ index.html [L]
@@ -797,7 +802,7 @@ RewriteRule ^ index.html [L]
 
   fs.copyFileSync(path.resolve('database_schema.sql'), path.join(prodDir, 'database_schema.sql'));
 
-  console.log('Production package prepared.');
+  console.log('Production package prepared in /production.');
 
   console.log('Connecting via FTP (Explicit FTPS) to ftp.ticketplaster.com...');
   const client = new Client();
@@ -813,9 +818,11 @@ RewriteRule ^ index.html [L]
     });
 
     console.log('Connected to FTP server successfully.');
-    await client.cd('/');
+    const remoteRoot = '/home/aixdqvdz/spacix.ticketplaster.com';
+    await client.ensureDir(remoteRoot);
+    await client.cd(remoteRoot);
 
-    console.log('Uploading production package to FTP root...');
+    console.log('Uploading production package to:', remoteRoot);
     await client.uploadFromDir(prodDir);
     console.log('Deployment completed successfully!');
   } catch (err) {
