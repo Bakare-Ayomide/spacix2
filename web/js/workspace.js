@@ -200,7 +200,118 @@ export function workspaceView(appId) {
     popover(anchor, list);
   }
 
+  function openCinematicCameraGallery(anchor, inp, onChange) {
+    const movements = [
+      { name: "Snorricam", value: "Snorricam", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/41f533bc-e56a-4807-9966-1b7f487a6fa4.mp4" },
+      { name: "Robot Arm", value: "Robot Arm", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/9be4a814-7030-416f-9e02-4d99dd92b9b2.mp4" },
+      { name: "Tilt Down", value: "Tilt Down", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/551af919-f1f4-4d5e-8eef-1ac88295bd5d.mp4" },
+      { name: "Tilt Up", value: "Tilt Up", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/9ad89e82-805c-4f66-8ce4-80c401e075ff.mp4" },
+      { name: "Rack Focus", value: "Rack Focus", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/f86bd18a-e233-4d3f-bc1c-2e5c08c02c69.mp4" },
+      { name: "POV", value: "POV", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/167fc048-db8a-4205-90ef-3712b355d0f6.mp4" },
+      { name: "Pan Left", value: "Pan Left", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/81867a75-9f71-4443-91f3-040569107597.mp4" },
+      { name: "Pan Right", value: "Pan Right", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/5b9ad1d2-0e1c-4b68-85e5-5980a5a1e71d.mp4" },
+      { name: "Crane Up", value: "Crane Up", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/16c732d0-1478-4597-9a72-2f1bacebfb53.mp4" },
+      { name: "Crane Down", value: "Crane Down", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/6338e059-21f3-4504-92cc-d4eca0a52a3a.mp4" },
+      { name: "Pedestal Up", value: "Pedestal Up", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/9d4269ee-cef4-40d4-affa-073c387efbd3.mp4" },
+      { name: "Pedestal Down", value: "Pedestal Down", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/dcb7fe2a-486e-4550-a254-eaa5259c7221.mp4" },
+      { name: "Handheld", value: "Handheld", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/40c95353-6037-4a00-a7ba-7dab09ef9e64.mp4" },
+      { name: "Tracking", value: "Tracking", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/ca7dc056-0e87-4398-b96d-cc59fae0024c.mp4" },
+      { name: "Drone Orbit", value: "Drone Orbit", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/14f5b72a-7202-41cc-8f35-cc468eab9db1.mp4" },
+      { name: "Dolly Zoom", value: "Dolly Zoom", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/8aa44e1d-32e8-4368-9a47-f40ffda77d5a.mp4" },
+      { name: "Aerial Pullback", value: "Aerial Pullback", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/e6233943-40ee-4a82-88c5-052e262b7eff.mp4" },
+      { name: "Static", value: "Static", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/a8449dc8-41ec-49fc-90f4-81d74d9f7066.mp4" },
+      { name: "Bullet Time", value: "Bullet Time", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/4e24525e-b626-4ac0-a22a-2365fee28c2c.mp4" },
+      { name: "Whip Pan", value: "Whip Pan", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/3b30b328-199f-456d-84c6-a4b20efcadf3.mp4" },
+      { name: "Slow Zoom In", value: "Slow Zoom In", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/fd673dee-53c4-4cfa-a7f5-9690c407cab8.mp4" },
+      { name: "Slow Zoom Out", value: "Slow Zoom Out", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/c2046a8a-831e-4aa2-a8b3-6a05e384b2c0.mp4" },
+      { name: "Arc Left", value: "Arc Left", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/052d0323-8a28-41ce-b7bc-db94e39580b9.mp4" },
+      { name: "Slider Right", value: "Slider Right", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/47b73a55-9dc7-4826-b7ea-71d33c3793a3.mp4" },
+      { name: "Slider Left", value: "Slider Left", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/809b7c81-8ce9-4d6c-b042-dcb46cfb0e9b.mp4" },
+      { name: "Crush Zoom", value: "Crush Zoom", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/7e76d6a7-7360-4254-8c0c-7afbec20248a.mp4" },
+      { name: "Helicopter Shot", value: "Helicopter Shot", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/c5f97f2c-f96b-479c-a2ff-ae37e7d79b07.mp4" }
+    ];
+
+    const grid = el("div", { class: "cinematic-gallery-grid", style: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(130px, 1fr))", gap: "10px", maxHeight: "60vh", overflowY: "auto", padding: "4px" } });
+
+    for (const mov of movements) {
+      const isSelected = String(values[inp.id]) === String(mov.value);
+      const card = el("button", {
+        type: "button",
+        class: `cinematic-card ${isSelected ? "selected" : ""}`,
+        style: {
+          position: "relative",
+          background: "#16161a",
+          border: isSelected ? "2px solid var(--accent)" : "1px solid var(--line-2)",
+          borderRadius: "10px",
+          overflow: "hidden",
+          cursor: "pointer",
+          display: "grid",
+          gridTemplateRows: "88px auto",
+          textAlign: "left",
+          padding: 0,
+          boxShadow: isSelected ? "0 0 0 2px rgba(56, 189, 248, 0.3)" : "none"
+        }
+      });
+
+      const mediaWrap = el("div", { style: { position: "relative", width: "100%", height: "100%", background: "#0a0a0c" } });
+      const vid = el("video", {
+        src: `${mov.url}#t=0.1`,
+        muted: true,
+        loop: true,
+        playsinline: true,
+        preload: "metadata",
+        style: { width: "100%", height: "100%", objectFit: "cover" }
+      });
+      mediaWrap.append(vid);
+
+      card.onmouseenter = () => {
+        vid.currentTime = 0;
+        vid.play().catch(() => {});
+      };
+      card.onmouseleave = () => {
+        vid.pause();
+        vid.currentTime = 0.1;
+      };
+      card.ontouchstart = () => {
+        if (vid.paused) {
+          vid.play().catch(() => {});
+        } else {
+          vid.pause();
+        }
+      };
+
+      const labelWrap = el("div", { style: { padding: "6px 8px", display: "flex", justifyContent: "space-between", alignItems: "center" } },
+        el("span", { style: { fontSize: "11.5px", fontWeight: "600", color: "#fff", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } }, mov.name),
+        isSelected ? el("span", { style: { fontSize: "9px", padding: "1px 4px", background: "var(--accent)", color: "#000", borderRadius: "3px", fontWeight: "750" } }, "Active") : null
+      );
+
+      card.onclick = () => {
+        values[inp.id] = mov.value;
+        closePopover();
+        onChange();
+        toast(`Camera Move: ${mov.name} selected`);
+      };
+
+      card.append(mediaWrap, labelWrap);
+      grid.append(card);
+    }
+
+    const container = el("div", { style: { display: "grid", gap: "10px", width: "500px", maxWidth: "90vw" } },
+      el("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" } },
+        el("h4", { style: { margin: 0, fontSize: "15px", color: "#fff" } }, "Cinematic Camera Movements (27 Presets)"),
+        el("small", { class: "dim" }, "Hover / tap to preview")
+      ),
+      grid
+    );
+
+    popover(anchor, container, { wide: true });
+  }
+
   function openSelectPopover(anchor, inp, onChange) {
+    if (inp.id === "camera") {
+      openCinematicCameraGallery(anchor, inp, onChange);
+      return;
+    }
     if (inp.gallery) {
       const optShots = app.example?.options?.[inp.id] || {};
       const grid = el("div", { class: "fx-grid" }, ...(inp.options || []).map((opt) =>
@@ -455,7 +566,7 @@ export function workspaceView(appId) {
       return box;
     } else if (inp.type === "select") {
       const opts = inp.options || [];
-      const shortSeg = !inp.multiple && !inp.gallery && opts.length > 0 && opts.length <= 4
+      const shortSeg = !inp.multiple && !inp.gallery && inp.id !== "camera" && opts.length > 0 && opts.length <= 4
         && opts.every((o) => String(o.label).length <= 14);
 
       if (shortSeg) {
@@ -609,7 +720,14 @@ export function workspaceView(appId) {
   function buildComposer() {
     const pInp = promptInput(app);
     const fileInputs = app.inputs.filter(isFile);
-    const primarySelects = app.inputs.filter((i) => !isFile(i) && i !== pInp && (i.type === "select" || i.gallery));
+    const cameraInp = app.inputs.find((i) => i.id === "camera" || i.id === "moves");
+    const primarySelects = app.inputs.filter((i) => !isFile(i) && i !== pInp && (i.type === "select" || i.gallery) && i.id !== "camera" && i.id !== "moves");
+    if (cameraInp) {
+      primarySelects.unshift(cameraInp);
+    } else if (app.section === 'video' || app.section === 'image') {
+      const dummyCameraInp = { id: "camera", type: "select", label: "Camera Move", default: "Static", options: [{value:"Static", label:"Static"}] };
+      primarySelects.unshift(dummyCameraInp);
+    }
     const advInputs = app.inputs.filter((i) => !isFile(i) && i !== pInp && !primarySelects.includes(i));
     const ex = exampleItem(app);
 
