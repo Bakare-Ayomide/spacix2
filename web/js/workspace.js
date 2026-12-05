@@ -873,7 +873,14 @@ export function workspaceView(appId) {
             card.onmouseleave = () => { vid.pause(); vid.currentTime = 0.1; };
             card.append(vid);
           } else if (hasThumb) {
-            const img = el("img", { src: item.thumb, alt: item.name, style: { width: "100%", height: "100%", objectFit: "cover", borderRadius: "6px" } });
+            const img = el("img", {
+              src: item.thumb,
+              alt: item.name,
+              style: { width: "100%", height: "100%", objectFit: "cover", borderRadius: "6px" },
+              onerror: () => {
+                img.replaceWith(el("div", { style: { width: "100%", height: "100%", display: "grid", placeItems: "center", background: "#22222a", borderRadius: "6px", color: "var(--accent)" } }, icon(cat.icon || "spark")));
+              }
+            });
             card.append(img);
           }
 
