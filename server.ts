@@ -17,6 +17,10 @@ async function startServer() {
   const app = express();
   app.use(cors());
   app.use(express.json({ limit: '50mb' }));
+  app.use('/api', (req, _res, next) => {
+    req.url = req.url.replace(/\.php(\?|$)/, '$1');
+    next();
+  });
 
   // MySQL Connection Pool with exact user credentials
   const pool = mysql.createPool({

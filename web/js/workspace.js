@@ -11,6 +11,7 @@ import { openPainter, maskPreview } from "./paint.js";
 import { needNode } from "./models.js";
 import { flagButton, flags } from "./flags.js";
 import { musicVideoStudio } from "./music-video.js";
+import { reusable, openReusablePicker } from "./reusable.js";
 
 const FILE_TYPES = new Set(["image", "video", "audio"]);
 const isFile = (inp) => FILE_TYPES.has(inp.type);
@@ -200,36 +201,38 @@ export function workspaceView(appId) {
     popover(anchor, list);
   }
 
+  const CAMERA_MOVEMENTS = [
+    { name: "Snorricam", value: "Snorricam", tag: "#SNORRICAM", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/41f533bc-e56a-4807-9966-1b7f487a6fa4.mp4" },
+    { name: "Robot Arm", value: "Robot Arm", tag: "#ROBOT_ARM", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/9be4a814-7030-416f-9e02-4d99dd92b9b2.mp4" },
+    { name: "Tilt Down", value: "Tilt Down", tag: "#TILT_DOWN", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/551af919-f1f4-4d5e-8eef-1ac88295bd5d.mp4" },
+    { name: "Tilt Up", value: "Tilt Up", tag: "#TILT_UP", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/9ad89e82-805c-4f66-8ce4-80c401e075ff.mp4" },
+    { name: "Rack Focus", value: "Rack Focus", tag: "#RACK_FOCUS", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/f86bd18a-e233-4d3f-bc1c-2e5c08c02c69.mp4" },
+    { name: "POV", value: "POV", tag: "#POV_SHOT", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/167fc048-db8a-4205-90ef-3712b355d0f6.mp4" },
+    { name: "Pan Left", value: "Pan Left", tag: "#PAN_LEFT", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/81867a75-9f71-4443-91f3-040569107597.mp4" },
+    { name: "Pan Right", value: "Pan Right", tag: "#PAN_RIGHT", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/5b9ad1d2-0e1c-4b68-85e5-5980a5a1e71d.mp4" },
+    { name: "Crane Up", value: "Crane Up", tag: "#CRANE_UP", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/16c732d0-1478-4597-9a72-2f1bacebfb53.mp4" },
+    { name: "Crane Down", value: "Crane Down", tag: "#CRANE_DOWN", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/6338e059-21f3-4504-92cc-d4eca0a52a3a.mp4" },
+    { name: "Pedestal Up", value: "Pedestal Up", tag: "#PEDESTAL_UP", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/9d4269ee-cef4-40d4-affa-073c387efbd3.mp4" },
+    { name: "Pedestal Down", value: "Pedestal Down", tag: "#PEDESTAL_DOWN", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/dcb7fe2a-486e-4550-a254-eaa5259c7221.mp4" },
+    { name: "Handheld", value: "Handheld", tag: "#HANDHELD", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/40c95353-6037-4a00-a7ba-7dab09ef9e64.mp4" },
+    { name: "Tracking", value: "Tracking", tag: "#TRACKING", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/ca7dc056-0e87-4398-b96d-cc59fae0024c.mp4" },
+    { name: "Drone Orbit", value: "Drone Orbit", tag: "#DRONE_ORBIT", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/14f5b72a-7202-41cc-8f35-cc468eab9db1.mp4" },
+    { name: "Dolly Zoom", value: "Dolly Zoom", tag: "#DOLLY_ZOOM", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/8aa44e1d-32e8-4368-9a47-f40ffda77d5a.mp4" },
+    { name: "Aerial Pullback", value: "Aerial Pullback", tag: "#AERIAL_PULLBACK", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/e6233943-40ee-4a82-88c5-052e262b7eff.mp4" },
+    { name: "Static", value: "Static", tag: "#STATIC_CAMERA", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/a8449dc8-41ec-49fc-90f4-81d74d9f7066.mp4" },
+    { name: "Bullet Time", value: "Bullet Time", tag: "#BULLET_TIME", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/4e24525e-b626-4ac0-a22a-2365fee28c2c.mp4" },
+    { name: "Whip Pan", value: "Whip Pan", tag: "#WHIP_PAN", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/3b30b328-199f-456d-84c6-a4b20efcadf3.mp4" },
+    { name: "Slow Zoom In", value: "Slow Zoom In", tag: "#SLOW_ZOOM_IN", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/fd673dee-53c4-4cfa-a7f5-9690c407cab8.mp4" },
+    { name: "Slow Zoom Out", value: "Slow Zoom Out", tag: "#SLOW_ZOOM_OUT", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/c2046a8a-831e-4aa2-a8b3-6a05e384b2c0.mp4" },
+    { name: "Arc Left", value: "Arc Left", tag: "#ARC_LEFT", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/052d0323-8a28-41ce-b7bc-db94e39580b9.mp4" },
+    { name: "Slider Right", value: "Slider Right", tag: "#SLIDER_RIGHT", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/47b73a55-9dc7-4826-b7ea-71d33c3793a3.mp4" },
+    { name: "Slider Left", value: "Slider Left", tag: "#SLIDER_LEFT", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/809b7c81-8ce9-4d6c-b042-dcb46cfb0e9b.mp4" },
+    { name: "Crush Zoom", value: "Crush Zoom", tag: "#CRUSH_ZOOM", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/7e76d6a7-7360-4254-8c0c-7afbec20248a.mp4" },
+    { name: "Helicopter Shot", value: "Helicopter Shot", tag: "#HELICOPTER_SHOT", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/c5f97f2c-f96b-479c-a2ff-ae37e7d79b07.mp4" }
+  ];
+
   function openCinematicCameraGallery(anchor, inp, onChange) {
-    const movements = [
-      { name: "Snorricam", value: "Snorricam", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/41f533bc-e56a-4807-9966-1b7f487a6fa4.mp4" },
-      { name: "Robot Arm", value: "Robot Arm", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/9be4a814-7030-416f-9e02-4d99dd92b9b2.mp4" },
-      { name: "Tilt Down", value: "Tilt Down", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/551af919-f1f4-4d5e-8eef-1ac88295bd5d.mp4" },
-      { name: "Tilt Up", value: "Tilt Up", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/9ad89e82-805c-4f66-8ce4-80c401e075ff.mp4" },
-      { name: "Rack Focus", value: "Rack Focus", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/f86bd18a-e233-4d3f-bc1c-2e5c08c02c69.mp4" },
-      { name: "POV", value: "POV", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/167fc048-db8a-4205-90ef-3712b355d0f6.mp4" },
-      { name: "Pan Left", value: "Pan Left", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/81867a75-9f71-4443-91f3-040569107597.mp4" },
-      { name: "Pan Right", value: "Pan Right", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/5b9ad1d2-0e1c-4b68-85e5-5980a5a1e71d.mp4" },
-      { name: "Crane Up", value: "Crane Up", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/16c732d0-1478-4597-9a72-2f1bacebfb53.mp4" },
-      { name: "Crane Down", value: "Crane Down", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/6338e059-21f3-4504-92cc-d4eca0a52a3a.mp4" },
-      { name: "Pedestal Up", value: "Pedestal Up", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/9d4269ee-cef4-40d4-affa-073c387efbd3.mp4" },
-      { name: "Pedestal Down", value: "Pedestal Down", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/dcb7fe2a-486e-4550-a254-eaa5259c7221.mp4" },
-      { name: "Handheld", value: "Handheld", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/40c95353-6037-4a00-a7ba-7dab09ef9e64.mp4" },
-      { name: "Tracking", value: "Tracking", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/ca7dc056-0e87-4398-b96d-cc59fae0024c.mp4" },
-      { name: "Drone Orbit", value: "Drone Orbit", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/14f5b72a-7202-41cc-8f35-cc468eab9db1.mp4" },
-      { name: "Dolly Zoom", value: "Dolly Zoom", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/8aa44e1d-32e8-4368-9a47-f40ffda77d5a.mp4" },
-      { name: "Aerial Pullback", value: "Aerial Pullback", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/e6233943-40ee-4a82-88c5-052e262b7eff.mp4" },
-      { name: "Static", value: "Static", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/a8449dc8-41ec-49fc-90f4-81d74d9f7066.mp4" },
-      { name: "Bullet Time", value: "Bullet Time", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/4e24525e-b626-4ac0-a22a-2365fee28c2c.mp4" },
-      { name: "Whip Pan", value: "Whip Pan", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/3b30b328-199f-456d-84c6-a4b20efcadf3.mp4" },
-      { name: "Slow Zoom In", value: "Slow Zoom In", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/fd673dee-53c4-4cfa-a7f5-9690c407cab8.mp4" },
-      { name: "Slow Zoom Out", value: "Slow Zoom Out", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/c2046a8a-831e-4aa2-a8b3-6a05e384b2c0.mp4" },
-      { name: "Arc Left", value: "Arc Left", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/052d0323-8a28-41ce-b7bc-db94e39580b9.mp4" },
-      { name: "Slider Right", value: "Slider Right", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/47b73a55-9dc7-4826-b7ea-71d33c3793a3.mp4" },
-      { name: "Slider Left", value: "Slider Left", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/809b7c81-8ce9-4d6c-b042-dcb46cfb0e9b.mp4" },
-      { name: "Crush Zoom", value: "Crush Zoom", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/7e76d6a7-7360-4254-8c0c-7afbec20248a.mp4" },
-      { name: "Helicopter Shot", value: "Helicopter Shot", url: "https://cdn.higgsfield.ai/cinema_studio_40_creative_controls/c5f97f2c-f96b-479c-a2ff-ae37e7d79b07.mp4" }
-    ];
+    const movements = CAMERA_MOVEMENTS;
 
     const grid = el("div", { class: "cinematic-gallery-grid", style: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(130px, 1fr))", gap: "10px", maxHeight: "60vh", overflowY: "auto", padding: "4px" } });
 
@@ -502,6 +505,7 @@ export function workspaceView(appId) {
         oninput: () => { values[inp.id] = ta.value; },
       });
       fieldUpdaters.set(inp.id, () => { ta.value = String(values[inp.id] ?? ""); });
+      attachHashtagAutocomplete(ta, inp.id);
       box.append(lbl, ta);
     } else if (inp.type === "text") {
       const input = el("input", {
@@ -716,6 +720,272 @@ export function workspaceView(appId) {
     return el("div", { class: "count", title: t("ws.count") }, dec, num, inc);
   }
 
+  // Context-aware Creative Control Categories for Image, Video, and Audio apps
+  const IMAGE_CATEGORIES = [
+    { id: "camera", name: "Camera Bodies", icon: "camera", items: [
+        { name: "ARRI Alexa 35", tag: "#ARRI_ALEXA_35", desc: "Industry standard cinema camera", thumb: "https://upload.wikimedia.org/wikipedia/commons/8/8c/ARRI_Alexa_Mini_LF.png" },
+        { name: "RED V-Raptor", tag: "#RED_V_RAPTOR", desc: "8K Vista Vision sensor", thumb: "https://upload.wikimedia.org/wikipedia/commons/f/f6/RED_Epic_Camera.png" },
+        { name: "Sony Venice 2", tag: "#SONY_VENICE_2", desc: "Full-frame 8K cinema look", thumb: "https://upload.wikimedia.org/wikipedia/commons/4/4c/Sony_FX9.png" },
+        { name: "Canon C500 Mk II", tag: "#CANON_C500_MK2", desc: "Cinematic color science", thumb: "https://upload.wikimedia.org/wikipedia/commons/3/37/Canon_EOS_C300_Mark_III.png" }
+      ]
+    },
+    { id: "lens", name: "Lenses & Focal Lengths", icon: "eye", items: [
+        { name: "Anamorphic 50mm", tag: "#ANAMORPHIC_50MM", desc: "Wide cinematic oval bokeh", thumb: "https://upload.wikimedia.org/wikipedia/commons/9/9d/Panavision_Anamorphic_Lens.png" },
+        { name: "Prime 35mm f/1.8", tag: "#PRIME_35MM", desc: "Natural human eye perspective", thumb: "https://upload.wikimedia.org/wikipedia/commons/5/50/Camera_lens_icon.png" },
+        { name: "Macro 100mm", tag: "#MACRO_100MM", desc: "Extreme close-up detail", thumb: "https://upload.wikimedia.org/wikipedia/commons/5/50/Camera_lens_icon.png" },
+        { name: "Telephoto 200mm", tag: "#TELEPHOTO_200MM", desc: "Compressed background isolation", thumb: "https://upload.wikimedia.org/wikipedia/commons/5/50/Camera_lens_icon.png" }
+      ]
+    },
+    { id: "aperture", name: "Aperture & DOF", icon: "sliders", items: [
+        { name: "f/1.2 Shallow DOF", tag: "#APERTURE_F_1_2", desc: "Dreamy background blur", thumb: "https://upload.wikimedia.org/wikipedia/commons/5/50/Camera_lens_icon.png" },
+        { name: "f/2.8 Cinematic", tag: "#APERTURE_F_2_8", desc: "Balanced subject isolation", thumb: "https://upload.wikimedia.org/wikipedia/commons/5/50/Camera_lens_icon.png" },
+        { name: "f/8 Deep Focus", tag: "#DEEP_FOCUS", desc: "Sharp foreground to background", thumb: "https://upload.wikimedia.org/wikipedia/commons/5/50/Camera_lens_icon.png" }
+      ]
+    },
+    { id: "lighting", name: "Lighting Setups", icon: "spark", items: [
+        { name: "Volumetric Lighting", tag: "#VOLUMETRIC_LIGHTING", desc: "Atmospheric light beams", thumb: "https://upload.wikimedia.org/wikipedia/commons/9/95/Studio_lighting_spotlight.png" },
+        { name: "Softbox Key", tag: "#SOFTBOX_KEY", desc: "Flattering diffused portrait light", thumb: "https://upload.wikimedia.org/wikipedia/commons/9/95/Studio_lighting_spotlight.png" },
+        { name: "Rim Lighting", tag: "#RIM_LIGHTING", desc: "Edge separation glow", thumb: "https://upload.wikimedia.org/wikipedia/commons/9/95/Studio_lighting_spotlight.png" }
+      ]
+    },
+    { id: "lut", name: "Color Grading & LUTs", icon: "check", items: [
+        { name: "Kodak 2383 Print Film", tag: "#KODAK_2383_LUT", desc: "Classic Hollywood warm tone", thumb: "https://upload.wikimedia.org/wikipedia/commons/5/50/Camera_lens_icon.png" },
+        { name: "Teal & Orange", tag: "#TEAL_ORANGE", desc: "Modern blockbuster color grade", thumb: "https://upload.wikimedia.org/wikipedia/commons/5/50/Camera_lens_icon.png" },
+        { name: "Film Noir", tag: "#FILM_NOIR", desc: "High contrast monochrome", thumb: "https://upload.wikimedia.org/wikipedia/commons/5/50/Camera_lens_icon.png" }
+      ]
+    },
+    { id: "composition", name: "Composition & Angles", icon: "view", items: [
+        { name: "Close-Up Shot", tag: "#CLOSE_UP", desc: "Intimate character focus", thumb: "https://upload.wikimedia.org/wikipedia/commons/5/50/Camera_lens_icon.png" },
+        { name: "Wide Cinematic Shot", tag: "#WIDE_SHOT", desc: "Epic environmental scope", thumb: "https://upload.wikimedia.org/wikipedia/commons/5/50/Camera_lens_icon.png" },
+        { name: "Low Angle", tag: "#LOW_ANGLE", desc: "Heroic powerful stature", thumb: "https://upload.wikimedia.org/wikipedia/commons/5/50/Camera_lens_icon.png" }
+      ]
+    },
+    { id: "stock", name: "Film Stocks & Formats", icon: "video", items: [
+        { name: "35mm Film Stock", tag: "#FORMAT_35MM", desc: "Organic fine grain structure", thumb: "https://upload.wikimedia.org/wikipedia/commons/5/50/Camera_lens_icon.png" },
+        { name: "IMAX 70mm", tag: "#FORMAT_IMAX", desc: "Massive resolution & clarity", thumb: "https://upload.wikimedia.org/wikipedia/commons/5/50/Camera_lens_icon.png" }
+      ]
+    },
+    { id: "filter", name: "Filters & Effects", icon: "spark", items: [
+        { name: "Black Pro-Mist", tag: "#BLACK_PRO_MIST", desc: "Subtle highlight halation", thumb: "https://upload.wikimedia.org/wikipedia/commons/5/50/Camera_lens_icon.png" },
+        { name: "Anamorphic Streaks", tag: "#ANAMORPHIC_STREAKS", desc: "Horizontal lens flares", thumb: "https://upload.wikimedia.org/wikipedia/commons/5/50/Camera_lens_icon.png" }
+      ]
+    }
+  ];
+
+  const VIDEO_CATEGORIES = [
+    {
+      id: "movement", name: "Camera Movements (27)", icon: "video", items: CAMERA_MOVEMENTS
+    },
+    ...IMAGE_CATEGORIES
+  ];
+
+  const AUDIO_CATEGORIES = [
+    { id: "voice", name: "Voice Type & Gender", icon: "mic", items: [
+        { name: "Warm Baritone Male", tag: "#VOICE_BARITONE", desc: "Rich narrative resonance", thumb: "https://upload.wikimedia.org/wikipedia/commons/6/6f/Neumann_U87_Ai.png" },
+        { name: "Clear Soprano Female", tag: "#VOICE_SOPRANO", desc: "Crisp vocal clarity", thumb: "https://upload.wikimedia.org/wikipedia/commons/6/6f/Neumann_U87_Ai.png" },
+        { name: "Cinematic Trailer Voice", tag: "#VOICE_EPIC_TRAILER", desc: "Deep booming presence", thumb: "https://upload.wikimedia.org/wikipedia/commons/2/22/Shure_SM7B.png" },
+        { name: "Soft Spoken Gentle", tag: "#VOICE_GENTLE", desc: "Intimate ASMR tone", thumb: "https://upload.wikimedia.org/wikipedia/commons/2/22/Shure_SM7B.png" }
+      ]
+    },
+    { id: "accent", name: "Accent & Dialect", icon: "globe", items: [
+        { name: "British Received Pronunciation", tag: "#ACCENT_BRITISH", desc: "Refined London cadence" },
+        { name: "American Cinematic", tag: "#ACCENT_AMERICAN", desc: "Standard neutral broadcast" },
+        { name: "French European", tag: "#ACCENT_FRENCH", desc: "Articulate European warmth" },
+        { name: "Australian Accent", tag: "#ACCENT_AUSTRALIAN", desc: "Natural relaxed delivery" }
+      ]
+    },
+    { id: "mood", name: "Audio Mood & Emotion", icon: "spark", items: [
+        { name: "Suspenseful Thriller", tag: "#MOOD_SUSPENSE", desc: "Tense heartbeat rhythm" },
+        { name: "Uplifting Cinematic", tag: "#MOOD_UPLIFTING", desc: "Inspiring orchestral swell" },
+        { name: "Melancholic Piano", tag: "#MOOD_MELANCHOLY", desc: "Emotional reflective keys" },
+        { name: "Cyberpunk Synthwave", tag: "#MOOD_SYNTHWAVE", desc: "Futuristic pulsing bass" }
+      ]
+    },
+    { id: "mic", name: "Microphone & Studio", icon: "sliders", items: [
+        { name: "Neumann U87 Studio Condenser", tag: "#MIC_NEUMANN_U87", desc: "Broadcast pristine vocals", thumb: "https://upload.wikimedia.org/wikipedia/commons/6/6f/Neumann_U87_Ai.png" },
+        { name: "Shure SM7B Dynamic", tag: "#MIC_SHURE_SM7B", desc: "Warm rich radio voice", thumb: "https://upload.wikimedia.org/wikipedia/commons/2/22/Shure_SM7B.png" },
+        { name: "Vintage Ribbon Mic", tag: "#MIC_RIBBON", desc: "Classic 1950s warmth", thumb: "https://upload.wikimedia.org/wikipedia/commons/6/6f/Neumann_U87_Ai.png" }
+      ]
+    },
+    { id: "effects", name: "Audio Effects & Processing", icon: "check", items: [
+        { name: "Cinematic Reverb & Echo", tag: "#FX_CINEMATIC_REVERB", desc: "Massive concert hall space" },
+        { name: "Studio Compression & EQ", tag: "#FX_STUDIO_COMPRESSION", desc: "Radio-ready punchy dynamics" },
+        { name: "Radio Telephone Filter", tag: "#FX_RADIO_FILTER", desc: "Lo-fi vintage broadcast" }
+      ]
+    }
+  ];
+
+  function getCategoriesForApp(currentApp) {
+    if (currentApp.section === 'audio') return AUDIO_CATEGORIES;
+    if (currentApp.section === 'video') return VIDEO_CATEGORIES;
+    return IMAGE_CATEGORIES;
+  }
+
+  function openGlobalCinematicModal(anchor, onInsert, initialCatId = null) {
+    const categories = getCategoriesForApp(app);
+    let activeCatId = initialCatId && categories.some(c => c.id === initialCatId) ? initialCatId : categories[0].id;
+    let searchQuery = "";
+
+    const content = el("div", { style: { display: "grid", gap: "12px", width: "560px", maxWidth: "92vw", maxHeight: "80vh" } });
+
+    const renderModalContent = () => {
+      const cat = categories.find((c) => c.id === activeCatId) || categories[0];
+      const items = cat.items.filter((i) => !searchQuery || i.name.toLowerCase().includes(searchQuery.toLowerCase()) || i.tag.toLowerCase().includes(searchQuery.toLowerCase()));
+
+      const searchInput = el("input", {
+        type: "text",
+        placeholder: `Search ${cat.name}...`,
+        value: searchQuery,
+        style: { width: "100%", height: "40px", padding: "0 12px", borderRadius: "8px", background: "#16161a", border: "1px solid #2a2a30", color: "#fff", font: "inherit", outline: "none", boxSizing: "border-box" },
+        oninput: (e) => { searchQuery = e.target.value; renderModalContent(); }
+      });
+
+      const catTabs = el("div", { style: { display: "flex", gap: "6px", overflowX: "auto", paddingBottom: "4px" } },
+        ...categories.map((c) => el("button", {
+          type: "button",
+          class: `btn small ${c.id === activeCatId ? "lime" : "ghost"}`,
+          style: { whiteSpace: "nowrap", borderRadius: "6px" },
+          onclick: () => { activeCatId = c.id; searchQuery = ""; renderModalContent(); }
+        }, c.name))
+      );
+
+      const grid = el("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: "10px", maxHeight: "50vh", overflowY: "auto", padding: "2px" } },
+        ...items.map((item) => {
+          const isVideo = Boolean(item.url);
+          const hasThumb = Boolean(item.thumb);
+          const card = el("button", {
+            type: "button",
+            style: {
+              background: "#18181d", border: "1px solid #2d2d35", borderRadius: "10px", padding: "8px",
+              display: "grid", gridTemplateRows: (isVideo || hasThumb) ? "76px auto" : "auto", gap: "6px", textAlign: "left", cursor: "pointer",
+              transition: "border-color 0.15s ease", position: "relative", overflow: "hidden"
+            },
+            onclick: () => {
+              onInsert(item.tag);
+              closePopover();
+              toast(`Added ${item.tag}`);
+            }
+          });
+
+          if (isVideo) {
+            const vid = el("video", { src: `${item.url}#t=0.1`, muted: true, loop: true, playsinline: true, style: { width: "100%", height: "100%", objectFit: "cover", borderRadius: "6px" } });
+            card.onmouseenter = () => { vid.currentTime = 0; vid.play().catch(() => {}); };
+            card.onmouseleave = () => { vid.pause(); vid.currentTime = 0.1; };
+            card.append(vid);
+          } else if (hasThumb) {
+            const img = el("img", { src: item.thumb, alt: item.name, style: { width: "100%", height: "100%", objectFit: "cover", borderRadius: "6px" } });
+            card.append(img);
+          }
+
+          const lbl = el("div", { style: { display: "grid", gap: "2px" } },
+            el("span", { style: { fontSize: "12px", fontWeight: "600", color: "#fff", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } }, item.name),
+            el("span", { style: { fontSize: "10px", color: "var(--dim)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" } }, item.desc || item.tag)
+          );
+          card.append(lbl);
+          return card;
+        })
+      );
+
+      content.replaceChildren(
+        el("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" } },
+          el("h3", { style: { margin: 0, fontSize: "16px", color: "#fff" } }, `${app.section === 'audio' ? 'Audio' : 'Cinematic'} Creative Controls: ${cat.name}`),
+          el("small", { class: "dim" }, "Click preset to insert hashtag")
+        ),
+        searchInput,
+        catTabs,
+        grid
+      );
+    };
+
+    renderModalContent();
+    popover(anchor, content, { wide: true });
+  }
+
+  // Hashtag Autocomplete Popup for prompt textareas
+  function attachHashtagAutocomplete(textarea, inpId = null) {
+    let popupNode = null;
+
+    const closeHashtagPopup = () => {
+      if (popupNode) {
+        popupNode.remove();
+        popupNode = null;
+      }
+    };
+
+    textarea.addEventListener("input", () => {
+      const val = textarea.value;
+      const cursorPos = textarea.selectionStart ?? val.length;
+      const textBefore = val.slice(0, cursorPos);
+      const matchHash = /(?:^|\s)#([a-zA-Z0-9_]*)$/.exec(textBefore);
+      const matchAt = /(?:^|\s)@([a-zA-Z0-9_\s]*)$/.exec(textBefore);
+
+      if (matchHash || matchAt) {
+        const isAt = Boolean(matchAt);
+        const query = (isAt ? matchAt[1] : matchHash[1]).toLowerCase();
+        const itemsList = isAt ? reusable.list("all") : getCategoriesForApp(app).flatMap((c) => c.items);
+        const filtered = itemsList.filter((i) => (i.name || '').toLowerCase().includes(query) || (isAt ? false : (i.tag || '').toLowerCase().includes(query))).slice(0, 8);
+
+        if (filtered.length > 0 && textarea.parentNode) {
+          if (!popupNode) {
+            popupNode = el("div", {
+              class: "hashtag-popup",
+              style: {
+                position: "absolute",
+                bottom: "100%",
+                left: "0",
+                background: "#18181d",
+                border: "1px solid #33333d",
+                borderRadius: "10px",
+                padding: "6px",
+                zIndex: "999",
+                width: "290px",
+                maxHeight: "260px",
+                overflowY: "auto",
+                boxShadow: "0 10px 30px rgba(0,0,0,0.6)",
+                display: "grid",
+                gap: "4px"
+              }
+            });
+            textarea.parentNode.style.position = "relative";
+            textarea.parentNode.append(popupNode);
+          }
+          popupNode.replaceChildren(...filtered.map((item) => el("button", {
+            type: "button",
+            style: { background: "none", border: 0, padding: "8px 10px", textAlign: "left", borderRadius: "6px", color: "#fff", cursor: "pointer", display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", gap: "8px" },
+            onmousedown: (e) => {
+              e.preventDefault();
+              const symbolIdx = textBefore.lastIndexOf(isAt ? "@" : "#");
+              const insertion = isAt ? `@${item.name} ` : item.tag + " ";
+              const newText = val.slice(0, symbolIdx) + insertion + val.slice(cursorPos);
+              textarea.value = newText;
+              const nextCursor = symbolIdx + insertion.length;
+              textarea.selectionStart = textarea.selectionEnd = nextCursor;
+              const targetId = inpId || promptInput(app)?.id;
+              if (targetId) values[targetId] = textarea.value;
+              closeHashtagPopup();
+              textarea.focus();
+            }
+          },
+            el("span", { style: { fontSize: "12.5px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, item.name),
+            el("span", { style: { fontSize: "11px", color: isAt ? "var(--lime)" : "var(--accent)", fontFamily: "monospace", flexShrink: 0 } }, isAt ? `@${item.category}` : item.tag)
+          )));
+          return;
+        }
+      }
+      closeHashtagPopup();
+    });
+
+    textarea.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && popupNode) {
+        closeHashtagPopup();
+      }
+    });
+
+    textarea.addEventListener("blur", () => {
+      setTimeout(closeHashtagPopup, 200);
+    });
+  }
+
   // ------------------------------------------------------------------ Composer layout (prompt-first image & audio)
   function buildComposer() {
     const pInp = promptInput(app);
@@ -738,7 +1008,74 @@ export function workspaceView(appId) {
       oninput: () => { values[pInp.id] = ta.value; },
       onkeydown: (e) => { if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); submitRun(); } },
     }) : null;
-    if (pInp) fieldUpdaters.set(pInp.id, () => { ta.value = String(values[pInp.id] ?? ""); });
+    if (pInp) {
+      fieldUpdaters.set(pInp.id, () => { ta.value = String(values[pInp.id] ?? ""); });
+      attachHashtagAutocomplete(ta, pInp.id);
+    }
+
+    // Prominent Context-Aware Creative Control Bar immediately around prompt area
+    const isAudioApp = app.section === 'audio';
+    const isVideoApp = app.section === 'video';
+
+    const mainBtnText = isAudioApp ? "🎙️ Audio Studio Controls" : isVideoApp ? "🎬 Cinematic Video Controls" : "🖼️ Image & Camera Controls";
+    const btn1Text = isAudioApp ? "🎙️ Voice Type" : isVideoApp ? "🎥 Camera Move" : "📷 Camera Body";
+    const btn1Cat = isAudioApp ? "voice" : isVideoApp ? "movement" : "camera";
+    const btn2Text = isAudioApp ? "🌍 Accent" : isVideoApp ? "📷 Camera & Lens" : "🔍 Lens & DOF";
+    const btn2Cat = isAudioApp ? "accent" : isVideoApp ? "camera" : "lens";
+    const btn3Text = isAudioApp ? "✨ Audio Mood" : isVideoApp ? "💡 Lighting & LUT" : "💡 Lighting & LUT";
+    const btn3Cat = isAudioApp ? "mood" : isVideoApp ? "lighting" : "lighting";
+
+    const cinematicToolbar = el("div", { class: "cinematic-toolbar", style: { display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center", padding: "6px 0", borderBottom: "1px solid var(--line-2)", marginBottom: "8px" } },
+      el("button", {
+        type: "button",
+        class: "btn small lime",
+        style: { display: "inline-flex", alignItems: "center", gap: "6px", fontWeight: "700" },
+        onclick: (e) => openGlobalCinematicModal(e.currentTarget, (tag) => {
+          if (ta) {
+            ta.value = (ta.value ? ta.value + " " : "") + tag + " ";
+            values[pInp.id] = ta.value;
+            ta.focus();
+          }
+        })
+      }, icon("spark"), mainBtnText),
+      el("button", {
+        type: "button",
+        class: "btn small ghost",
+        style: { fontSize: "11.5px" },
+        onclick: (e) => openGlobalCinematicModal(e.currentTarget, (tag) => {
+          if (ta) { ta.value = (ta.value ? ta.value + " " : "") + tag + " "; values[pInp.id] = ta.value; ta.focus(); }
+        }, btn1Cat)
+      }, btn1Text),
+      el("button", {
+        type: "button",
+        class: "btn small ghost",
+        style: { fontSize: "11.5px" },
+        onclick: (e) => openGlobalCinematicModal(e.currentTarget, (tag) => {
+          if (ta) { ta.value = (ta.value ? ta.value + " " : "") + tag + " "; values[pInp.id] = ta.value; ta.focus(); }
+        }, btn2Cat)
+      }, btn2Text),
+      el("button", {
+        type: "button",
+        class: "btn small ghost",
+        style: { fontSize: "11.5px" },
+        onclick: (e) => openGlobalCinematicModal(e.currentTarget, (tag) => {
+          if (ta) { ta.value = (ta.value ? ta.value + " " : "") + tag + " "; values[pInp.id] = ta.value; ta.focus(); }
+        }, btn3Cat)
+      }, btn3Text),
+      el("button", {
+        type: "button",
+        class: "btn small ghost",
+        style: { display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "11.5px" },
+        onclick: (e) => openReusablePicker("all", (item) => {
+          if (ta) {
+            const mention = `@${item.name} `;
+            ta.value = (ta.value ? ta.value + " " : "") + mention;
+            values[pInp.id] = ta.value;
+            ta.focus();
+          }
+        })
+      }, "+ Reusable")
+    );
 
     const attachRow = fileInputs.length ? el("div", { class: "cmp-attach" }) : null;
     if (attachRow) {
@@ -856,6 +1193,7 @@ export function workspaceView(appId) {
     };
 
     const composer = el("div", { class: "composer" },
+      cinematicToolbar,
       el("div", { class: "cmp-top" }, attachRow, ta),
       el("div", { class: "cmp-row" }, ...chips.filter(Boolean), el("span", { class: "grow" }), countControl(), genBtn),
       hint);
@@ -943,12 +1281,66 @@ export function workspaceView(appId) {
       noteEl.replaceChildren(...(next.reason ? [next.reason] : []));
     };
 
+    const isAudioApp = app.section === 'audio';
+    const isVideoApp = app.section === 'video';
+    const sideMainText = isAudioApp ? "🎙️ Audio Controls" : isVideoApp ? "🎬 Video Controls" : "🖼️ Image Controls";
+    const sideBtn1Text = isAudioApp ? "🎙️ Voice" : isVideoApp ? "🎥 Move" : "📷 Body";
+    const sideBtn1Cat = isAudioApp ? "voice" : isVideoApp ? "movement" : "camera";
+    const sideBtn2Text = isAudioApp ? "🌍 Accent" : isVideoApp ? "📷 Lens" : "🔍 Lens";
+    const sideBtn2Cat = isAudioApp ? "accent" : isVideoApp ? "camera" : "lens";
+    const sideBtn3Text = isAudioApp ? "✨ Mood" : isVideoApp ? "💡 Light" : "💡 Light";
+    const sideBtn3Cat = isAudioApp ? "mood" : isVideoApp ? "lighting" : "lighting";
+
+    const cinematicSidebarToolbar = el("div", { class: "cinematic-toolbar", style: { display: "flex", gap: "6px", flexWrap: "wrap", alignItems: "center", padding: "8px 0", borderBottom: "1px solid var(--line-2)", marginBottom: "10px" } },
+      el("button", {
+        type: "button",
+        class: "btn small lime",
+        style: { display: "inline-flex", alignItems: "center", gap: "6px", fontWeight: "700", width: "100%", justifyContent: "center" },
+        onclick: (e) => openGlobalCinematicModal(e.currentTarget, (tag) => {
+          const ta = document.querySelector("textarea");
+          if (ta) {
+            ta.value = (ta.value ? ta.value + " " : "") + tag + " ";
+            ta.dispatchEvent(new Event('input'));
+            ta.focus();
+          }
+        })
+      }, icon("spark"), sideMainText),
+      el("button", {
+        type: "button",
+        class: "btn small ghost",
+        style: { fontSize: "11px", flex: 1 },
+        onclick: (e) => openGlobalCinematicModal(e.currentTarget, (tag) => {
+          const ta = document.querySelector("textarea");
+          if (ta) { ta.value = (ta.value ? ta.value + " " : "") + tag + " "; ta.dispatchEvent(new Event('input')); ta.focus(); }
+        }, sideBtn1Cat)
+      }, sideBtn1Text),
+      el("button", {
+        type: "button",
+        class: "btn small ghost",
+        style: { fontSize: "11px", flex: 1 },
+        onclick: (e) => openGlobalCinematicModal(e.currentTarget, (tag) => {
+          const ta = document.querySelector("textarea");
+          if (ta) { ta.value = (ta.value ? ta.value + " " : "") + tag + " "; ta.dispatchEvent(new Event('input')); ta.focus(); }
+        }, sideBtn2Cat)
+      }, sideBtn2Text),
+      el("button", {
+        type: "button",
+        class: "btn small ghost",
+        style: { fontSize: "11px", flex: 1 },
+        onclick: (e) => openGlobalCinematicModal(e.currentTarget, (tag) => {
+          const ta = document.querySelector("textarea");
+          if (ta) { ta.value = (ta.value ? ta.value + " " : "") + tag + " "; ta.dispatchEvent(new Event('input')); ta.focus(); }
+        }, sideBtn3Cat)
+      }, sideBtn3Text)
+    );
+
     return el("aside", { class: "side" },
       sideTabs,
       el("div", { class: "side-scroll" },
         modelCard,
         modesSwitch(),
         modelPickerField,
+        cinematicSidebarToolbar,
         ...primary.map((i) => renderFieldControl(i)),
         presetField,
         advDetails),

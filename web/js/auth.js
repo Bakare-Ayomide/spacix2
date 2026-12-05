@@ -77,7 +77,7 @@ export function authView() {
       );
 
       const googleImg = el("img", { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c1/Google_%22G%22_logo.svg/3840px-Google_%22G%22_logo.svg.png?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail", alt: "Google", style: { width: "22px", height: "22px", objectFit: "contain" } });
-      const appleImg = el("img", { src: "https://cdn-icons-png.flaticon.com/512/0/747.png", alt: "Apple", style: { width: "22px", height: "22px", objectFit: "contain" } });
+      const appleImg = el("img", { src: "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/Apple_logo_grey.svg/960px-Apple_logo_grey.svg.png?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail", alt: "Apple", style: { width: "22px", height: "22px", objectFit: "contain" } });
       const facebookImg = el("img", { src: "https://upload.wikimedia.org/wikipedia/commons/6/6c/Facebook_Logo_2023.png?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original", alt: "Facebook", style: { width: "22px", height: "22px", objectFit: "contain" } });
 
       const socials = el("div", { style: { display: "flex", justifyContent: "center", gap: "14px" } },

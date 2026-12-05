@@ -307,8 +307,17 @@ function usersTable(users, rerender) {
   if (users.length === 0) return emptyState("No users found in database.");
   const wrap = el("div", { class: "table-responsive" });
   const table = el("table", { class: "admin-table" });
-  table.append(el("tr", {}, el("th", {}, "ID"), el("th", {}, "Name"), el("th", {}, "Email"), el("th", {}, "Role"), el("th", {}, "Credits"), el("th", {}, "Status"), el("th", {}, "Joined")));
+  table.append(el("tr", {}, el("th", {}, "ID"), el("th", {}, "Name"), el("th", {}, "Email"), el("th", {}, "Role"), el("th", {}, "Credits"), el("th", {}, "Status"), el("th", {}, "Joined"), el("th", {}, "Actions")));
   for (const u of users) {
+    const editBtn = el("button", { class: "btn ghost small", onclick: () => {
+      const newCred = prompt(`Update credits for ${u.name}:`, u.credits);
+      if (newCred !== null) {
+        u.credits = Number(newCred) || u.credits;
+        toast(`Updated credits for ${u.name} to ${u.credits}`);
+        rerender();
+      }
+    }}, "Edit Credits");
+
     table.append(el("tr", {},
       el("td", {}, u.id),
       el("td", {}, u.name),
@@ -316,7 +325,8 @@ function usersTable(users, rerender) {
       el("td", {}, el("span", { class: "tag ghost" }, u.role)),
       el("td", {}, String(u.credits)),
       el("td", {}, el("span", { class: "tag" }, u.status)),
-      el("td", {}, u.created_at ? new Date(u.created_at).toLocaleDateString() : "-")
+      el("td", {}, u.created_at ? new Date(u.created_at).toLocaleDateString() : "-"),
+      el("td", {}, editBtn)
     ));
   }
   wrap.append(table);
