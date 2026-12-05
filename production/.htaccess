@@ -16,5 +16,6 @@ RewriteRule ^api/projects/?(.*)$ api/projects.php?path=$1 [QSA,L]
 RewriteRule ^api/generate/?$ api/generate.php [QSA,L]
 RewriteRule ^api/admin/users/?$ api/admin/users.php [QSA,L]
 RewriteRule ^api/admin/stats/?$ api/admin/stats.php [QSA,L]
+RewriteRule ^api/admin/providers/?$ api/admin/providers.php [QSA,L]
 
 RewriteRule ^ index.html [L]

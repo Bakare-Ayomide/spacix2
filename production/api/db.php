@@ -8,6 +8,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 }
 
 function getDB() {
+    static $memoPdo = null;
+    if ($memoPdo !== null) return $memoPdo;
+
     $hosts = ['102.203.116.13', 'localhost', '127.0.0.1'];
     $port = '3306';
     $db   = 'aixdqvdz_spacix';
@@ -20,9 +23,14 @@ function getDB() {
             $pdo = new PDO($dsn, $user, $pass, [
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                PDO::ATTR_TIMEOUT => 10
+                PDO::ATTR_TIMEOUT => 5
             ]);
-            ensureTables($pdo);
+            static $tablesChecked = false;
+            if (!$tablesChecked) {
+                ensureTables($pdo);
+                $tablesChecked = true;
+            }
+            $memoPdo = $pdo;
             return $pdo;
         } catch (PDOException $e) {
             continue;

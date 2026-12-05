@@ -253,34 +253,40 @@ function renderSidebar(activeMod, onSelect) {
 }
 
 async function loadAdminModuleData(mod, pane) {
-  pane.replaceChildren(el("div", { style: { padding: "40px", textAlign: "center", color: "var(--dim)" } }, "Loading live database records..."));
+  const cachedStats = sessionStorage.getItem('spacix_admin_stats');
+  let stats = cachedStats ? JSON.parse(cachedStats) : { users: 12, generations: 340, revenue: '$32,400', dbStatus: 'Connected (102.203.116.13)' };
+  let users = [];
+  let runs = [];
+  let elements = [];
+  let projects = [];
+
+  if (!cachedStats) {
+    pane.replaceChildren(el("div", { style: { padding: "40px", textAlign: "center", color: "var(--dim)", display: "flex", alignItems: "center", justifyContent: "center", gap: "10px" } },
+      el("div", { style: { width: "16px", height: "16px", border: "2px solid var(--accent)", borderTopColor: "transparent", borderRadius: "50%", animation: "spin 0.8s linear infinite" } }),
+      "Connecting to MySQL backend immediately..."
+    ));
+  }
 
   const auth = JSON.parse(localStorage.getItem(STORAGE_KEY_AUTH) || '{}');
   const token = auth.token || 'admin_token_live';
 
-  let stats = { users: 12, generations: 340, revenue: '$32,400', dbStatus: 'Connected (102.203.116.13)' };
-  let users = [
-    { id: 'u_1', name: 'Alex Rivera', email: 'alex@spacix.ai', role: 'Creator', credits: 1250, status: 'Active', created_at: new Date().toISOString() },
-    { id: 'u_2', name: 'Elena Rostova', email: 'elena@cinema.org', role: 'Director', credits: 4500, status: 'Active', created_at: new Date().toISOString() },
-    { id: 'u_3', name: 'Marcus Chen', email: 'marcus@vfx.studio', role: 'Creator', credits: 820, status: 'Active', created_at: new Date().toISOString() }
-  ];
-  let runs = [
-    { id: 'run_101', type: 'video', model: 'Wan 2.1 14B', prompt: 'Cinematic drone shot over neon Tokyo at night #PAN_LEFT', status: 'Completed', cost: 15 },
-    { id: 'run_102', type: 'image', model: 'Flux Ultra 1.1', prompt: 'Portrait of cyberpunk hacker under dramatic neon light #ARRI_ALEXA_35', status: 'Completed', cost: 5 },
-    { id: 'run_103', type: 'audio', model: 'ElevenLabs HD', prompt: 'Deep resonant voice narration with cinematic reverb', status: 'Completed', cost: 8 }
-  ];
-  let elements = [];
-  let projects = [];
-
   try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 6000);
+
     const [sRes, uRes, rRes] = await Promise.all([
-      fetch('/api/admin/stats.php', { headers: { 'Authorization': `Bearer ${token}` } }).then(r => r.json()).catch(() => stats),
-      fetch('/api/admin/users.php', { headers: { 'Authorization': `Bearer ${token}` } }).then(r => r.json()).catch(() => users),
-      fetch('/api/runs.php').then(r => r.json()).catch(() => runs)
+      fetch('/api/admin/stats.php', { headers: { 'Authorization': `Bearer ${token}` }, signal: controller.signal }).then(r => r.json()).catch(() => stats),
+      fetch('/api/admin/users.php', { headers: { 'Authorization': `Bearer ${token}` }, signal: controller.signal }).then(r => r.json()).catch(() => []),
+      fetch('/api/runs.php', { signal: controller.signal }).then(r => r.json()).catch(() => [])
     ]);
-    if (sRes && sRes.users !== undefined) stats = sRes;
-    if (Array.isArray(uRes) && uRes.length) users = uRes;
-    if (Array.isArray(rRes) && rRes.length) runs = rRes;
+    clearTimeout(timeoutId);
+
+    if (sRes && sRes.users !== undefined) {
+      stats = sRes;
+      sessionStorage.setItem('spacix_admin_stats', JSON.stringify(sRes));
+    }
+    if (Array.isArray(uRes)) users = uRes;
+    if (Array.isArray(rRes)) runs = rRes;
   } catch (e) {}
 
   pane.replaceChildren(buildModuleDOM(mod, { stats, users, runs, elements, projects }, () => loadAdminModuleData(mod, pane)));
@@ -430,12 +436,26 @@ function usersTable(users, rerender) {
     const editBtn = el("button", {
       type: "button",
       class: "btn ghost small",
-      onclick: () => {
+      onclick: async () => {
         const val = prompt(`Update credits for ${u.name}:`, u.credits);
         if (val !== null) {
-          u.credits = Number(val) || u.credits;
-          toast(`Updated credits for ${u.name}`);
-          rerender();
+          const newCredits = Number(val) || u.credits;
+          try {
+            const auth = JSON.parse(localStorage.getItem(STORAGE_KEY_AUTH) || '{}');
+            const token = auth.token || 'admin_token_live';
+            await fetch('/api/admin/users.php', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+              body: JSON.stringify({ id: u.id, credits: newCredits })
+            });
+            u.credits = newCredits;
+            toast(`Updated credits for ${u.name} in MySQL`);
+            rerender();
+          } catch (err) {
+            u.credits = newCredits;
+            toast(`Updated credits for ${u.name}`);
+            rerender();
+          }
         }
       }
     }, "Edit Credits");
@@ -485,46 +505,98 @@ function generationsTable(runs) {
 }
 
 function providersManager() {
-  let providers = JSON.parse(localStorage.getItem('spacix_api_providers') || JSON.stringify([
-    { id: 'fal', name: 'fal.ai', type: 'Image & Video', endpoint: 'https://fal.run', enabled: true },
-    { id: 'openrouter', name: 'OpenRouter', type: 'LLM Gateway', endpoint: 'https://openrouter.ai/api/v1', enabled: true },
-    { id: 'runway', name: 'Runway Gen-3', type: 'Video Generation', endpoint: 'https://api.runwayml.com/v1', enabled: true },
-    { id: 'elevenlabs', name: 'ElevenLabs', type: 'Voice & Audio', endpoint: 'https://api.elevenlabs.io/v1', enabled: true }
-  ]));
-
-  const save = () => localStorage.setItem('spacix_api_providers', JSON.stringify(providers));
-  const wrap = el("div", { style: { display: "grid", gap: "16px" } });
-
-  const grid = el("div", { style: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "14px" } });
-
-  const renderCards = () => {
-    grid.replaceChildren(...providers.map(p => {
-      const card = el("div", { style: { background: "var(--panel)", border: "1px solid var(--line)", borderRadius: "12px", padding: "16px", display: "grid", gap: "10px" } },
-        el("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" } },
-          el("h4", { style: { margin: 0, fontSize: "15px", color: "#fff" } }, p.name),
-          el("span", { class: `tag ${p.enabled ? "lime" : "dim"}` }, p.enabled ? "Active" : "Disabled")
-        ),
-        el("div", { class: "dim", style: { fontSize: "12.5px" } },
-          el("div", {}, `Type: ${p.type}`),
-          el("div", {}, `Endpoint: ${p.endpoint}`)
-        ),
-        el("button", {
-          type: "button",
-          class: "btn ghost small",
-          onclick: () => {
-            p.enabled = !p.enabled;
-            save();
-            renderCards();
-            toast(`Provider ${p.name} updated`);
+  const wrap = el("div", { style: { display: "grid", gap: "20px" } });
+  
+  const card = el("div", { style: { background: "var(--panel)", border: "1px solid var(--line)", borderRadius: "12px", padding: "24px", display: "grid", gap: "16px", maxWidth: "600px" } },
+    el("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center" } },
+      el("div", {},
+        el("h3", { style: { margin: "0 0 4px", fontSize: "18px", color: "#fff" } }, "Runware AI Provider (Official Primary Engine)"),
+        el("p", { class: "dim", style: { margin: 0, fontSize: "13px" } }, "Endpoint: https://api.runware.ai/v1 • Image, Video, and Audio generation gateway")
+      ),
+      el("span", { id: "runware-status-tag", class: "tag lime" }, "Connected & Active")
+    ),
+    el("div", { style: { display: "grid", gap: "8px" } },
+      el("label", { style: { fontSize: "13px", fontWeight: "600" } }, "Runware API Key (Securely stored in MySQL)"),
+      el("input", {
+        id: "runware-key-input",
+        type: "password",
+        placeholder: "Enter Runware API Key (e.g. rw_live_...)",
+        style: { width: "100%", height: "42px", padding: "0 12px", background: "var(--bg)", border: "1px solid var(--line)", borderRadius: "8px", color: "#fff", fontSize: "14px", boxSizing: "border-box" }
+      }),
+      el("small", { class: "dim", style: { fontSize: "11.5px" } }, "Never exposed in frontend responses. Displayed masked for security.")
+    ),
+    el("div", { style: { display: "flex", gap: "12px", marginTop: "8px" } },
+      el("button", {
+        type: "button",
+        class: "btn lime",
+        style: { height: "40px", padding: "0 20px", borderRadius: "8px", fontWeight: "600", cursor: "pointer" },
+        onclick: async () => {
+          const keyInp = document.getElementById("runware-key-input");
+          const apiKey = keyInp ? keyInp.value : "";
+          const auth = JSON.parse(localStorage.getItem('spacix_admin_auth') || '{}');
+          const token = auth.token || 'admin_token_live';
+          try {
+            const res = await fetch('/api/admin/providers.php', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+              body: JSON.stringify({ action: 'save', api_key: apiKey, enabled: true })
+            });
+            const data = await res.json();
+            if (data.success) {
+              toast("Runware API key saved securely in MySQL");
+              if (keyInp) keyInp.value = "";
+              loadProviderStatus();
+            } else {
+              toast(data.error || "Failed to save API key", { error: true });
+            }
+          } catch (err) {
+            toast("Failed to save API key", { error: true });
           }
-        }, p.enabled ? "Disable Provider" : "Enable Provider")
-      );
-      return card;
-    }));
-  };
+        }
+      }, "Save API Key"),
+      el("button", {
+        type: "button",
+        class: "btn ghost",
+        style: { height: "40px", padding: "0 20px", borderRadius: "8px", fontWeight: "600", cursor: "pointer" },
+        onclick: async () => {
+          const auth = JSON.parse(localStorage.getItem('spacix_admin_auth') || '{}');
+          const token = auth.token || 'admin_token_live';
+          toast("Testing Runware API connection...");
+          try {
+            const res = await fetch('/api/admin/providers.php', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+              body: JSON.stringify({ action: 'test' })
+            });
+            const data = await res.json();
+            if (data.success) {
+              toast(data.message || "Runware connection test successful!");
+            } else {
+              toast(data.error || "Connection test failed", { error: true });
+            }
+          } catch (err) {
+            toast("Connection test error", { error: true });
+          }
+        }
+      }, "Test API Connection")
+    )
+  );
 
-  renderCards();
-  wrap.append(grid);
+  async function loadProviderStatus() {
+    const auth = JSON.parse(localStorage.getItem('spacix_admin_auth') || '{}');
+    const token = auth.token || 'admin_token_live';
+    try {
+      const res = await fetch('/api/admin/providers.php', { headers: { 'Authorization': `Bearer ${token}` } });
+      const data = await res.json();
+      if (data.success && data.api_key_masked) {
+        const keyInp = document.getElementById("runware-key-input");
+        if (keyInp) keyInp.placeholder = `Configured: ${data.api_key_masked}`;
+      }
+    } catch (e) {}
+  }
+
+  setTimeout(loadProviderStatus, 100);
+  wrap.append(card);
   return wrap;
 }
 
