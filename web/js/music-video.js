@@ -1,19 +1,20 @@
 // Standalone Music Video Studio workspace implementing 5 production steps with Reusable Elements (@) mention support and draggable music trimming.
-import { el, icon, toast, clamp } from "./util.js";
+import { el, icon, toast, clamp, uploadManualFile } from "./util.js";
 import { t } from "./i18n.js";
 import { reusable, openReusablePicker } from "./reusable.js";
 import { feed } from "./feed.js";
 
 export function musicVideoStudio(app) {
   let step = 1; // 1: Song, 2: Trimming, 3: Artist, 4: Wardrobe, 5: Video Gen & Export
+  if (!reusable.loaded) reusable.load().catch(() => {});
 
   const state = {
     song: { type: "upload", url: "", name: "No song selected", duration: 120, trimStart: 0, trimEnd: 30, prompt: "Epic synthwave pop anthem with energetic vocals" },
     artist: { type: "upload", url: "", name: "No artist selected", prompt: "Cinematic portrait of charismatic indie music artist with neon lighting" },
     wardrobe: { type: "upload", url: "", name: "Default Wardrobe", prompt: "Futuristic glowing cyberpunk leather jacket" },
     generation: {
-      lipsyncModel: "fal:fal-ai/minimax-video",
-      brollModel: "fal:fal-ai/ltx-video",
+      lipsyncModel: "klingai:avatar@2.0-standard",
+      brollModel: "lightricks:ltx@2.5-pro",
       lipsyncPrompt: "Singer performing passionately on neon stage, synchronized to beat",
       brollPrompt: "Cinematic drone shot flying through glowing futuristic neon city at night",
       clips: []
@@ -159,14 +160,27 @@ export function musicVideoStudio(app) {
             const inp = document.createElement("input");
             inp.type = "file";
             inp.accept = "audio/*";
-            inp.onchange = () => {
+            inp.onchange = async () => {
               const file = inp.files?.[0];
-              if (file) {
-                state.song.url = URL.createObjectURL(file);
+              if (!file) return;
+              try {
+                toast("Uploading audio to FTP server...");
+                const up = await uploadManualFile(file);
+                state.song.url = up.url;
                 state.song.name = file.name;
-                reusable.add({ category: "audio", name: file.name, url: state.song.url, thumbnail: state.song.url });
-                toast("Audio loaded & saved to Songs & Audio");
+                await reusable.add({
+                  category: "audio",
+                  name: file.name,
+                  url: up.url,
+                  thumbnail: up.url,
+                  storage_type: "ftp",
+                  mime_type: up.mime_type,
+                  file_size: up.file_size,
+                });
+                toast("Audio uploaded to FTP & saved to Songs & Audio");
                 render();
+              } catch (err) {
+                toast(err.message || "Audio upload failed", { error: true });
               }
             };
             inp.click();
@@ -186,13 +200,27 @@ export function musicVideoStudio(app) {
         el("button", {
           class: "btn ghost small", type: "button",
           onclick: async () => {
-            toast("Generating AI song with MiniMax Music...");
-            const res = await feed.run("music", { values: { prompt: state.song.prompt } });
-            state.song.url = res.outputs[0]?.url || "https://example.com/song.mp3";
-            state.song.name = "AI Song: " + state.song.prompt.slice(0, 24);
-            reusable.add({ category: "audio", name: state.song.name, url: state.song.url, thumbnail: state.song.url });
-            toast("Song generated & saved to Reusable Elements!");
-            render();
+            try {
+              toast("Generating AI audio track with Runware...");
+              const run = await feed.run("music", { model_id: "mirelo:1@1", values: { prompt: state.song.prompt } });
+              const done = await feed.waitFor(run.id);
+              const outUrl = done.outputs?.[0]?.url;
+              if (!outUrl) throw new Error("Runware did not return an audio URL");
+              state.song.url = outUrl;
+              state.song.name = "AI Song: " + state.song.prompt.slice(0, 24);
+              await reusable.add({
+                category: "audio",
+                name: state.song.name,
+                url: outUrl,
+                thumbnail: outUrl,
+                storage_type: "runware",
+                media_uuid: done.media_uuid || null,
+              });
+              toast("Song generated & saved to Reusable Elements!");
+              render();
+            } catch (err) {
+              toast(err.message || "Audio generation failed", { error: true });
+            }
           },
         }, icon("spark"), "Generate AI Song")),
       el("div", { style: { background: "var(--panel-2)", padding: "14px", borderRadius: "10px", border: "1px solid var(--line)", boxSizing: "border-box", overflow: "hidden" } },
@@ -395,14 +423,27 @@ export function musicVideoStudio(app) {
             const inp = document.createElement("input");
             inp.type = "file";
             inp.accept = "image/*";
-            inp.onchange = () => {
+            inp.onchange = async () => {
               const file = inp.files?.[0];
-              if (file) {
-                state.artist.url = URL.createObjectURL(file);
+              if (!file) return;
+              try {
+                toast("Uploading artist photo to FTP server...");
+                const up = await uploadManualFile(file);
+                state.artist.url = up.url;
                 state.artist.name = file.name;
-                reusable.add({ category: "character", name: file.name, url: state.artist.url, thumbnail: state.artist.url });
+                await reusable.add({
+                  category: "character",
+                  name: file.name,
+                  url: up.url,
+                  thumbnail: up.url,
+                  storage_type: "ftp",
+                  mime_type: up.mime_type,
+                  file_size: up.file_size,
+                });
                 toast("Artist photo uploaded & saved to Characters");
                 render();
+              } catch (err) {
+                toast(err.message || "Artist upload failed", { error: true });
               }
             };
             inp.click();
@@ -422,13 +463,27 @@ export function musicVideoStudio(app) {
         el("button", {
           class: "btn ghost small", type: "button",
           onclick: async () => {
-            toast("Generating AI character sheet...");
-            const res = await feed.run("character", { values: { prompt: state.artist.prompt } });
-            state.artist.url = res.outputs[0]?.url || "";
-            state.artist.name = "AI Artist: " + state.artist.prompt.slice(0, 20);
-            reusable.add({ category: "character", name: state.artist.name, url: state.artist.url, thumbnail: state.artist.url });
-            toast("Artist character sheet generated & saved to Characters!");
-            render();
+            try {
+              toast("Generating AI character sheet via Runware...");
+              const run = await feed.run("character", { model_id: "runware:400@2", values: { prompt: state.artist.prompt } });
+              const done = await feed.waitFor(run.id);
+              const outUrl = done.outputs?.[0]?.url;
+              if (!outUrl) throw new Error("Runware did not return an artist image");
+              state.artist.url = outUrl;
+              state.artist.name = "AI Artist: " + state.artist.prompt.slice(0, 20);
+              await reusable.add({
+                category: "character",
+                name: state.artist.name,
+                url: outUrl,
+                thumbnail: outUrl,
+                storage_type: "runware",
+                media_uuid: done.media_uuid || null,
+              });
+              toast("Artist character sheet generated & saved to Characters!");
+              render();
+            } catch (err) {
+              toast(err.message || "Artist generation failed", { error: true });
+            }
           },
         }, icon("spark"), "Generate Artist")),
       el("div", { style: { width: "150px", height: "150px", background: "#000", borderRadius: "12px", overflow: "hidden", border: "1px solid var(--line-2)", marginBottom: "20px" } },
@@ -460,13 +515,27 @@ export function musicVideoStudio(app) {
         el("button", {
           class: "btn ghost small", type: "button",
           onclick: async () => {
-            toast("Generating stylish outfit...");
-            const res = await feed.run("outfit-shot", { values: { prompt: state.wardrobe.prompt } });
-            state.wardrobe.url = res.outputs[0]?.url || "";
-            state.wardrobe.name = "Outfit: " + state.wardrobe.prompt.slice(0, 20);
-            reusable.add({ category: "wardrobe", name: state.wardrobe.name, url: state.wardrobe.url, thumbnail: state.wardrobe.url });
-            toast("Wardrobe outfit generated & saved to Wardrobe!");
-            render();
+            try {
+              toast("Generating outfit via Runware...");
+              const run = await feed.run("outfit-shot", { model_id: "runware:400@2", values: { prompt: state.wardrobe.prompt } });
+              const done = await feed.waitFor(run.id);
+              const outUrl = done.outputs?.[0]?.url;
+              if (!outUrl) throw new Error("Runware did not return an outfit image");
+              state.wardrobe.url = outUrl;
+              state.wardrobe.name = "Outfit: " + state.wardrobe.prompt.slice(0, 20);
+              await reusable.add({
+                category: "wardrobe",
+                name: state.wardrobe.name,
+                url: outUrl,
+                thumbnail: outUrl,
+                storage_type: "runware",
+                media_uuid: done.media_uuid || null,
+              });
+              toast("Wardrobe outfit generated & saved to Wardrobe!");
+              render();
+            } catch (err) {
+              toast(err.message || "Outfit generation failed", { error: true });
+            }
           },
         }, icon("spark"), "Generate Outfit")),
       el("div", { style: { width: "150px", height: "150px", background: "#000", borderRadius: "12px", overflow: "hidden", border: "1px solid var(--line-2)", marginBottom: "20px" } },
@@ -487,47 +556,93 @@ export function musicVideoStudio(app) {
       if (subTab === "lipsync") {
         tabHost.replaceChildren(
           el("div", {},
-            el("p", { class: "dim", style: { marginBottom: "8px", fontSize: "13px" } }, "Generate synchronized artist performance clips with lip-sync. Type @ to mention Reusable Elements."),
+            el("p", { class: "dim", style: { marginBottom: "8px", fontSize: "13px" } }, "Generate synchronized artist performance clips with lip-sync via Runware. Type @ to mention Reusable Elements."),
             lipsyncPromptBox,
             el("div", { style: { margin: "12px 0" } },
-              el("label", { style: { display: "block", fontSize: "12px", marginBottom: "4px" } }, "Lip-Sync Model"),
-              el("select", { style: { width: "100%", height: "36px", background: "var(--bg)", border: "1px solid var(--line-2)", borderRadius: "8px", color: "var(--ink)", padding: "0 8px", font: "inherit", fontSize: "13px" } },
-                el("option", {}, "Sync LipSync + LTX-2.5 22B"),
-                el("option", {}, "MiniMax Video Lipsync"))),
+              el("label", { style: { display: "block", fontSize: "12px", marginBottom: "4px" } }, "Lip-Sync Model (Runware)"),
+              el("select", {
+                value: state.generation.lipsyncModel,
+                onchange: (e) => { state.generation.lipsyncModel = e.target.value; },
+                style: { width: "100%", height: "36px", background: "var(--bg)", border: "1px solid var(--line-2)", borderRadius: "8px", color: "var(--ink)", padding: "0 8px", font: "inherit", fontSize: "13px" }
+              },
+                el("option", { value: "klingai:avatar@2.0-standard" }, "Kling Avatar 2.0 Lip-Sync (Runware)"),
+                el("option", { value: "lightricks:ltx@2.5-pro" }, "LTX-2.5 Pro Performance (Runware)"),
+                el("option", { value: "minimax:h3@highspeed" }, "MiniMax H3 Video (Runware)"))),
             el("button", {
               class: "btn lime small", type: "button",
               onclick: async () => {
-                toast("Generating lip-sync performance clip...");
-                const res = await feed.run("talking", { values: { prompt: state.generation.lipsyncPrompt } });
-                const clipUrl = res.outputs[0]?.url || "https://media.pixo.video/products/ai-music-video-generator/2026-10-30/dance-cc4bd9c759.mp4";
-                const clipName = "Lip-Sync: " + state.generation.lipsyncPrompt.slice(0, 20);
-                reusable.add({ category: "media", name: clipName, url: clipUrl, thumbnail: clipUrl });
-                state.generation.clips.push({ title: clipName, url: clipUrl, type: "lipsync" });
-                toast("Lip-sync clip generated & saved to Media/Clips!");
-                render();
+                try {
+                  toast("Generating lip-sync performance clip via Runware...");
+                  const clipInputs = [];
+                  if (state.artist.url) clipInputs.push({ id: "image", type: "image", name: state.artist.name, url: state.artist.url });
+                  if (state.song.url) clipInputs.push({ id: "audio", type: "audio", name: state.song.name, url: state.song.url });
+                  const run = await feed.run("talking", {
+                    model_id: state.generation.lipsyncModel,
+                    values: { prompt: state.generation.lipsyncPrompt },
+                    inputs: clipInputs,
+                  });
+                  const done = await feed.waitFor(run.id);
+                  const clipUrl = done.outputs?.[0]?.url;
+                  if (!clipUrl) throw new Error("Runware did not return a clip URL");
+                  const clipName = "Lip-Sync: " + state.generation.lipsyncPrompt.slice(0, 20);
+                  await reusable.add({
+                    category: "media",
+                    name: clipName,
+                    url: clipUrl,
+                    thumbnail: clipUrl,
+                    storage_type: "runware",
+                    media_uuid: done.media_uuid || null,
+                  });
+                  state.generation.clips.push({ title: clipName, url: clipUrl, type: "lipsync" });
+                  toast("Lip-sync clip generated & saved to Media/Clips!");
+                  render();
+                } catch (err) {
+                  toast(err.message || "Lip-sync generation failed", { error: true });
+                }
               },
             }, icon("spark"), "Generate Lip-Sync Clip")));
       } else {
         tabHost.replaceChildren(
           el("div", {},
-            el("p", { class: "dim", style: { marginBottom: "8px", fontSize: "13px" } }, "Generate cinematic B-roll supporting footage and locations. Type @ to mention Reusable Elements."),
+            el("p", { class: "dim", style: { marginBottom: "8px", fontSize: "13px" } }, "Generate cinematic B-roll supporting footage via Runware. Type @ to mention Reusable Elements."),
             brollPromptBox,
             el("div", { style: { margin: "12px 0" } },
-              el("label", { style: { display: "block", fontSize: "12px", marginBottom: "4px" } }, "B-Roll Model"),
-              el("select", { style: { width: "100%", height: "36px", background: "var(--bg)", border: "1px solid var(--line-2)", borderRadius: "8px", color: "var(--ink)", padding: "0 8px", font: "inherit", fontSize: "13px" } },
-                el("option", {}, "Wan 2.1 I2V 14B"),
-                el("option", {}, "LTX-2.5 22B"))),
+              el("label", { style: { display: "block", fontSize: "12px", marginBottom: "4px" } }, "B-Roll Model (Runware)"),
+              el("select", {
+                value: state.generation.brollModel,
+                onchange: (e) => { state.generation.brollModel = e.target.value; },
+                style: { width: "100%", height: "36px", background: "var(--bg)", border: "1px solid var(--line-2)", borderRadius: "8px", color: "var(--ink)", padding: "0 8px", font: "inherit", fontSize: "13px" }
+              },
+                el("option", { value: "lightricks:ltx@2.5-pro" }, "LTX-2.5 Pro (Runware)"),
+                el("option", { value: "alibaba:wan@3.0" }, "Wan 3.0 Video (Runware)"),
+                el("option", { value: "minimax:h3@highspeed" }, "MiniMax H3 Highspeed (Runware)"))),
             el("button", {
               class: "btn lime small", type: "button",
               onclick: async () => {
-                toast("Generating cinematic B-roll footage...");
-                const res = await feed.run("video-t2v", { values: { prompt: state.generation.brollPrompt } });
-                const clipUrl = res.outputs[0]?.url || "https://media.pixo.video/products/ai-music-video-generator/2026-10-30/dance-cc4bd9c759.mp4";
-                const clipName = "B-Roll: " + state.generation.brollPrompt.slice(0, 20);
-                reusable.add({ category: "environment", name: clipName, url: clipUrl, thumbnail: clipUrl });
-                state.generation.clips.push({ title: clipName, url: clipUrl, type: "broll" });
-                toast("B-roll footage generated & saved to Locations & Environments!");
-                render();
+                try {
+                  toast("Generating cinematic B-roll footage via Runware...");
+                  const run = await feed.run("video-t2v", {
+                    model_id: state.generation.brollModel,
+                    values: { prompt: state.generation.brollPrompt },
+                  });
+                  const done = await feed.waitFor(run.id);
+                  const clipUrl = done.outputs?.[0]?.url;
+                  if (!clipUrl) throw new Error("Runware did not return a clip URL");
+                  const clipName = "B-Roll: " + state.generation.brollPrompt.slice(0, 20);
+                  await reusable.add({
+                    category: "environment",
+                    name: clipName,
+                    url: clipUrl,
+                    thumbnail: clipUrl,
+                    storage_type: "runware",
+                    media_uuid: done.media_uuid || null,
+                  });
+                  state.generation.clips.push({ title: clipName, url: clipUrl, type: "broll" });
+                  toast("B-roll footage generated & saved to Locations & Environments!");
+                  render();
+                } catch (err) {
+                  toast(err.message || "B-roll generation failed", { error: true });
+                }
               },
             }, icon("spark"), "Generate B-Roll Shot")));
       }
@@ -552,9 +667,9 @@ export function musicVideoStudio(app) {
     if (state.exporting) {
       renderBox.replaceChildren(
         el("div", {},
-          el("h3", { style: { fontSize: "16px" } }, "Rendering Complete Music Video..."),
+          el("h3", { style: { fontSize: "16px" } }, "Rendering Complete Music Video via Runware..."),
           el("p", { class: "dim", style: { fontSize: "13px" } }, `Synthesizing audio and assembling clips (${state.exportResolution}, ${state.exportFormat})...`),
-          el("div", { class: "bar", style: { marginTop: "16px" } }, el("i", { style: { width: `${state.exportProgress}%` } }))));
+          el("div", { class: "bar indet", style: { marginTop: "16px" } }, el("i", { style: { width: `${state.exportProgress}%` } }))));
     } else if (state.exportUrl) {
       renderBox.replaceChildren(
         el("div", {},
@@ -564,20 +679,24 @@ export function musicVideoStudio(app) {
             el("a", { class: "btn lime small", href: state.exportUrl, download: "spacix-music-video.mp4" }, icon("download"), "Download Video"),
             el("button", {
               class: "btn ghost small", type: "button",
-              onclick: () => {
-                reusable.add({
-                  category: "media",
-                  name: `Music Video: ${state.song.name}`,
-                  url: state.exportUrl,
-                  thumbnail: state.exportUrl,
-                });
-                toast("Music Video saved to Reusable Elements!");
+              onclick: async () => {
+                try {
+                  await reusable.add({
+                    category: "media",
+                    name: `Music Video: ${state.song.name}`,
+                    url: state.exportUrl,
+                    thumbnail: state.exportUrl,
+                    storage_type: "runware",
+                  });
+                } catch (err) {
+                  toast(err.message || "Failed to save", { error: true });
+                }
               },
             }, icon("box"), "Save to Elements"))));
     } else {
       renderBox.replaceChildren(
         el("div", {},
-          el("p", { class: "dim", style: { marginBottom: "16px", fontSize: "13px" } }, "Ready to export your complete music video project with synchronized audio track."),
+          el("p", { class: "dim", style: { marginBottom: "16px", fontSize: "13px" } }, "Ready to render your music video clip with Runware."),
           el("div", { style: { display: "flex", gap: "16px", justifyContent: "center", marginBottom: "16px", flexWrap: "wrap" } },
             el("label", { style: { fontSize: "13px" } }, "Format: ", el("select", { onchange: (e) => { state.exportFormat = e.target.value; }, style: { background: "var(--bg)", color: "var(--ink)", padding: "4px 8px", borderRadius: "6px", fontSize: "13px" } },
               el("option", { value: "landscape" }, "Landscape (16:9)"),
@@ -587,23 +706,42 @@ export function musicVideoStudio(app) {
               el("option", { value: "4k" }, "4K Ultra HD")))),
           el("button", {
             class: "btn lime small", type: "button",
-            onclick: () => {
+            onclick: async () => {
               state.exporting = true;
-              state.exportProgress = 15;
+              state.exportProgress = 45;
               render();
-              const interval = setInterval(() => {
-                state.exportProgress += 30;
-                if (state.exportProgress >= 100) {
-                  clearInterval(interval);
-                  state.exporting = false;
-                  state.exportUrl = "https://media.pixo.video/products/ai-music-video-generator/2026-10-30/dance-cc4bd9c759.mp4";
-                  reusable.add({ category: "media", name: `Music Video: ${state.song.name}`, url: state.exportUrl, thumbnail: state.exportUrl });
-                  toast("Music video exported and saved successfully!");
-                  render();
-                } else {
-                  render();
+              try {
+                let finalUrl = state.generation.clips[0]?.url || null;
+                let finalUuid = null;
+                if (!finalUrl) {
+                  const combinedPrompt = `${state.generation.lipsyncPrompt}. ${state.generation.brollPrompt}. Format: ${state.exportFormat}.`;
+                  const run = await feed.run("music-video", {
+                    model_id: state.generation.brollModel || "lightricks:ltx@2.5-pro",
+                    values: { prompt: combinedPrompt, aspect: state.exportFormat === "portrait" ? "9:16" : "16:9" },
+                    inputs: state.artist.url ? [{ id: "image", type: "image", name: state.artist.name, url: state.artist.url }] : [],
+                  });
+                  const done = await feed.waitFor(run.id);
+                  finalUrl = done.outputs?.[0]?.url || null;
+                  finalUuid = done.media_uuid || null;
                 }
-              }, 800);
+                if (!finalUrl) throw new Error("No video output returned from Runware");
+                state.exportUrl = finalUrl;
+                state.exporting = false;
+                await reusable.add({
+                  category: "media",
+                  name: `Music Video: ${state.song.name}`,
+                  url: finalUrl,
+                  thumbnail: finalUrl,
+                  storage_type: "runware",
+                  media_uuid: finalUuid,
+                });
+                toast("Music video rendered and saved to Reusable Elements!");
+                render();
+              } catch (err) {
+                state.exporting = false;
+                toast(err.message || "Render failed", { error: true });
+                render();
+              }
             },
           }, icon("spark"), "Start Render & Export")));
     }

@@ -3,7 +3,7 @@
 if (!headers_sent()) {
     header('Access-Control-Allow-Origin: *');
     header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS');
-    header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Admin-Token, X-Requested-With');
+    header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Admin-Token, X-Guest-Id, X-Requested-With');
 }
 if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(200);
@@ -289,3 +289,42 @@ function logAdminAction(PDO $pdo, array $adminUser, string $action, ?string $tar
         // Do not crash mutation if audit table hasn't been created yet
     }
 }
+
+function getGuestIdFromRequest(array $body = []): ?string {
+    $raw = $_SERVER['HTTP_X_GUEST_ID'] ?? ($_GET['guest_id'] ?? ($body['guest_id'] ?? ''));
+    $raw = trim((string)$raw);
+    if ($raw !== '' && preg_match('/^guest_[a-zA-Z0-9_-]{8,64}$/', $raw)) {
+        return $raw;
+    }
+    return null;
+}
+
+function getActorScope(?array $authUser, array $body = []): ?string {
+    if ($authUser && !empty($authUser['id'])) {
+        return (string)$authUser['id'];
+    }
+    return getGuestIdFromRequest($body);
+}
+
+function claimGuestData(PDO $pdo, string $userId, ?string $guestId): void {
+    if (!$guestId || $guestId === $userId) return;
+    try {
+        $pdo->prepare("UPDATE elements SET user_id = ? WHERE user_id = ?")->execute([$userId, $guestId]);
+        $pdo->prepare("UPDATE runs SET user_id = ? WHERE user_id = ?")->execute([$userId, $guestId]);
+    } catch (Throwable $e) {
+        // non-fatal
+    }
+}
+
+function getPublicOriginUrl(): string {
+    $proto = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')
+        ? 'https'
+        : 'http';
+    $host = trim((string)($_SERVER['HTTP_HOST'] ?? 'spacix.ticketplaster.com'));
+    if ($host === '' || strpos($host, '127.0.0.1') !== false || strpos($host, 'localhost') !== false) {
+        return 'https://spacix.ticketplaster.com';
+    }
+    return $proto . '://' . $host;
+}
+

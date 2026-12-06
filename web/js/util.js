@@ -17,6 +17,54 @@ export const store = {
   },
 };
 
+export function getGuestId() {
+  try {
+    let gid = localStorage.getItem("spacix_guest_id");
+    if (!gid || !/^guest_[a-zA-Z0-9_-]{8,64}$/.test(gid)) {
+      const rand = typeof crypto !== "undefined" && crypto.randomUUID
+        ? crypto.randomUUID().replace(/-/g, "").slice(0, 16)
+        : Math.random().toString(36).slice(2) + Date.now().toString(36);
+      gid = `guest_${rand}`;
+      localStorage.setItem("spacix_guest_id", gid);
+    }
+    return gid;
+  } catch {
+    return "guest_browser_session";
+  }
+}
+
+export function apiHeaders(extra = {}) {
+  const headers = { ...extra };
+  try {
+    const token = localStorage.getItem("spacix_token");
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+  } catch {}
+  headers["X-Guest-Id"] = getGuestId();
+  return headers;
+}
+
+export async function uploadManualFile(file) {
+  if (!file) throw new Error("No file selected");
+  const fd = new FormData();
+  fd.append("file", file, file.name || "upload.bin");
+  fd.append("guest_id", getGuestId());
+  const res = await fetch("/api/upload.php", {
+    method: "POST",
+    headers: apiHeaders(),
+    body: fd,
+  });
+  let data = null;
+  try {
+    data = await res.json();
+  } catch {
+    throw new Error(`Upload failed (HTTP ${res.status})`);
+  }
+  if (!res.ok || !data?.success || !data?.url) {
+    throw new Error(data?.error || `Upload failed (HTTP ${res.status})`);
+  }
+  return data;
+}
+
 export const live = { providerReady: true };
 
 export function clamp(v, min, max) {

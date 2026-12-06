@@ -1,36 +1,54 @@
 <?php
-header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type, Authorization');
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+// SPACIX Core Database, Security, Encryption & RBAC Helpers (PHP 7.4+ / 8.x)
+if (!headers_sent()) {
+    header('Access-Control-Allow-Origin: *');
+    header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS');
+    header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Admin-Token, X-Guest-Id, X-Requested-With');
+}
+if (isset($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(200);
     exit();
 }
 
-function getDB() {
-    static $memoPdo = null;
-    if ($memoPdo !== null) return $memoPdo;
+function getClientIp(): string {
+    $keys = ['HTTP_CF_CONNECTING_IP', 'HTTP_X_FORWARDED_FOR', 'HTTP_X_REAL_IP', 'REMOTE_ADDR'];
+    foreach ($keys as $k) {
+        if (!empty($_SERVER[$k])) {
+            $parts = explode(',', (string)$_SERVER[$k]);
+            return substr(trim($parts[0]), 0, 64);
+        }
+    }
+    return '0.0.0.0';
+}
 
-    $hosts = ['102.203.116.13', 'localhost', '127.0.0.1'];
-    $port = '3306';
-    $db   = 'aixdqvdz_spacix';
-    $user = 'aixdqvdz_spacix';
-    $pass = '@f33rinimi';
-    
-    foreach ($hosts as $host) {
+function getDB(): ?PDO {
+    static $cachedPdo = null;
+    static $attempted = false;
+    if ($attempted) return $cachedPdo;
+    $attempted = true;
+
+    $cfgPath = __DIR__ . '/config.php';
+    $cfg = file_exists($cfgPath) ? (require $cfgPath) : [];
+
+    $hosts = !empty($cfg['db_host'])
+        ? [$cfg['db_host'], 'localhost', '127.0.0.1']
+        : ['localhost', '127.0.0.1', '102.203.116.13'];
+    $port = $cfg['db_port'] ?? '3306';
+    $db   = $cfg['db_name'] ?? 'aixdqvdz_spacix';
+    $user = $cfg['db_user'] ?? 'aixdqvdz_spacix';
+    $pass = $cfg['db_pass'] ?? '@f33rinimi';
+
+    foreach (array_unique($hosts) as $host) {
         $dsn = "mysql:host=$host;port=$port;dbname=$db;charset=utf8mb4";
         try {
             $pdo = new PDO($dsn, $user, $pass, [
                 PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
                 PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                PDO::ATTR_TIMEOUT => 5
+                PDO::ATTR_TIMEOUT => 3,
+                PDO::ATTR_PERSISTENT => true,
+                PDO::MYSQL_ATTR_INIT_COMMAND => "SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci",
             ]);
-            static $tablesChecked = false;
-            if (!$tablesChecked) {
-                ensureTables($pdo);
-                $tablesChecked = true;
-            }
-            $memoPdo = $pdo;
+            $cachedPdo = $pdo;
             return $pdo;
         } catch (PDOException $e) {
             continue;
@@ -39,124 +57,274 @@ function getDB() {
     return null;
 }
 
-function ensureTables($pdo) {
-    if (!$pdo) return;
-    try {
-        $pdo->exec("CREATE TABLE IF NOT EXISTS users (
-            id VARCHAR(255) PRIMARY KEY,
-            name VARCHAR(255) NOT NULL,
-            email VARCHAR(255) UNIQUE NOT NULL,
-            password_hash VARCHAR(255) NOT NULL,
-            role VARCHAR(100) DEFAULT 'Creator',
-            credits INT DEFAULT 1000,
-            status VARCHAR(50) DEFAULT 'Active',
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
-
-        $pdo->exec("CREATE TABLE IF NOT EXISTS sessions (
-            token VARCHAR(255) PRIMARY KEY,
-            user_id VARCHAR(255) NOT NULL,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
-
-        $pdo->exec("CREATE TABLE IF NOT EXISTS elements (
-            id VARCHAR(255) PRIMARY KEY,
-            user_id VARCHAR(255),
-            category VARCHAR(100) NOT NULL,
-            title VARCHAR(255) NOT NULL,
-            data LONGTEXT,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
-
-        $pdo->exec("CREATE TABLE IF NOT EXISTS runs (
-            id VARCHAR(255) PRIMARY KEY,
-            user_id VARCHAR(255),
-            type VARCHAR(100) NOT NULL,
-            model VARCHAR(255),
-            prompt TEXT,
-            result_url LONGTEXT,
-            status VARCHAR(50) DEFAULT 'Completed',
-            cost INT DEFAULT 5,
-            metadata LONGTEXT,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
-
-        $pdo->exec("CREATE TABLE IF NOT EXISTS projects (
-            id VARCHAR(255) PRIMARY KEY,
-            user_id VARCHAR(255),
-            title VARCHAR(255) NOT NULL,
-            description TEXT,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
-
-        $pdo->exec("CREATE TABLE IF NOT EXISTS transactions (
-            id VARCHAR(255) PRIMARY KEY,
-            user_id VARCHAR(255),
-            package_name VARCHAR(255),
-            amount VARCHAR(50),
-            credits INT,
-            status VARCHAR(50) DEFAULT 'Completed',
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
-
-        $pdo->exec("CREATE TABLE IF NOT EXISTS settings (
-            config_key VARCHAR(255) PRIMARY KEY,
-            config_value LONGTEXT
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;");
-
-        $adminEmail = 'earr.music@gmail.com';
-        $stmt = $pdo->prepare("SELECT id FROM users WHERE email = ?");
-        $stmt->execute([$adminEmail]);
-        if (!$stmt->fetch()) {
-            $hash = password_hash('@f33rinimi', PASSWORD_BCRYPT);
-            $ins = $pdo->prepare("INSERT INTO users (id, name, email, password_hash, role, credits, status) VALUES (?, ?, ?, ?, ?, ?, ?)");
-            $ins->execute(['u_admin', 'Alex Rivers (Admin)', $adminEmail, $hash, 'Super Admin', 50000, 'Active']);
-        }
-    } catch (Exception $e) {}
+function sendJson($data, int $statusCode = 200): void {
+    http_response_code($statusCode);
+    if (!headers_sent()) {
+        header('Content-Type: application/json; charset=utf-8');
+    }
+    echo json_encode($data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    exit();
 }
 
-function getBearerToken() {
+function readJsonBody(): array {
+    $raw = file_get_contents('php://input');
+    if ($raw !== false && $raw !== '') {
+        $decoded = json_decode($raw, true);
+        if (is_array($decoded)) return $decoded;
+    }
+    return is_array($_POST) ? $_POST : [];
+}
+
+function makeId(string $prefix = 'id'): string {
+    return $prefix . '_' . bin2hex(random_bytes(8));
+}
+
+function getBearerToken(): ?string {
     $headers = null;
-    if (isset($_SERVER['Authorization'])) {
-        $headers = trim($_SERVER["Authorization"]);
-    } else if (isset($_SERVER['HTTP_AUTHORIZATION'])) {
-        $headers = trim($_SERVER["HTTP_AUTHORIZATION"]);
+    if (!empty($_SERVER['HTTP_AUTHORIZATION'])) {
+        $headers = trim((string)$_SERVER['HTTP_AUTHORIZATION']);
+    } elseif (!empty($_SERVER['REDIRECT_HTTP_AUTHORIZATION'])) {
+        $headers = trim((string)$_SERVER['REDIRECT_HTTP_AUTHORIZATION']);
+    } elseif (!empty($_SERVER['Authorization'])) {
+        $headers = trim((string)$_SERVER['Authorization']);
     } elseif (function_exists('apache_request_headers')) {
-        $requestHeaders = apache_request_headers();
-        $requestHeaders = array_combine(array_map('ucwords', array_keys($requestHeaders)), array_values($requestHeaders));
-        if (isset($requestHeaders['Authorization'])) {
-            $headers = trim($requestHeaders['Authorization']);
+        $reqHeaders = apache_request_headers();
+        if (is_array($reqHeaders)) {
+            $normalized = array_change_key_case($reqHeaders, CASE_LOWER);
+            if (!empty($normalized['authorization'])) {
+                $headers = trim((string)$normalized['authorization']);
+            } elseif (!empty($normalized['x-admin-token'])) {
+                return trim((string)$normalized['x-admin-token']);
+            }
         }
     }
-    if (!empty($headers)) {
-        if (preg_match('/Bearers(S+)/', $headers, $matches)) {
-            return $matches[1];
-        }
+    if (!empty($headers) && preg_match('/Bearer\s+(\S+)/i', $headers, $matches)) {
+        return $matches[1];
+    }
+    if (!empty($_SERVER['HTTP_X_ADMIN_TOKEN'])) {
+        return trim((string)$_SERVER['HTTP_X_ADMIN_TOKEN']);
     }
     return null;
 }
 
-function requireAdmin() {
+function getEncryptionKey(PDO $pdo): string {
+    static $encKey = null;
+    if ($encKey !== null) return $encKey;
+
+    $envKey = getenv('SPACIX_APP_KEY');
+    if ($envKey && strlen($envKey) >= 16) {
+        $encKey = hash('sha256', $envKey, true);
+        return $encKey;
+    }
+
+    $cfgPath = __DIR__ . '/config.php';
+    if (file_exists($cfgPath)) {
+        $cfg = require $cfgPath;
+        if (!empty($cfg['app_key'])) {
+            $encKey = hash('sha256', $cfg['app_key'], true);
+            return $encKey;
+        }
+    }
+
+    try {
+        $stmt = $pdo->prepare("SELECT config_value FROM settings WHERE config_key = 'app_enc_key'");
+        $stmt->execute();
+        $row = $stmt->fetch();
+        if ($row && !empty($row['config_value'])) {
+            $encKey = hash('sha256', $row['config_value'], true);
+            return $encKey;
+        }
+        $generated = bin2hex(random_bytes(32));
+        $ins = $pdo->prepare("INSERT IGNORE INTO settings (config_key, config_value) VALUES ('app_enc_key', ?)");
+        $ins->execute([$generated]);
+        $encKey = hash('sha256', $generated, true);
+        return $encKey;
+    } catch (Throwable $e) {
+        $encKey = hash('sha256', __DIR__ . '|aixdqvdz_spacix', true);
+        return $encKey;
+    }
+}
+
+function encryptSecret(PDO $pdo, string $plain): string {
+    $plain = trim($plain);
+    if ($plain === '') return '';
+    if (!function_exists('openssl_encrypt')) {
+        return 'b64:' . base64_encode($plain);
+    }
+    $key = getEncryptionKey($pdo);
+    $iv = random_bytes(16);
+    $cipher = openssl_encrypt($plain, 'AES-256-CBC', $key, OPENSSL_RAW_DATA, $iv);
+    return 'enc1:' . base64_encode($iv . $cipher);
+}
+
+function decryptSecret(PDO $pdo, ?string $stored): string {
+    if (!$stored) return '';
+    if (strpos($stored, 'enc1:') === 0 && function_exists('openssl_decrypt')) {
+        $raw = base64_decode(substr($stored, 5), true);
+        if ($raw === false || strlen($raw) <= 16) return '';
+        $iv = substr($raw, 0, 16);
+        $cipher = substr($raw, 16);
+        $plain = openssl_decrypt($cipher, 'AES-256-CBC', getEncryptionKey($pdo), OPENSSL_RAW_DATA, $iv);
+        return $plain !== false ? $plain : '';
+    }
+    if (strpos($stored, 'b64:') === 0) {
+        $dec = base64_decode(substr($stored, 4), true);
+        return $dec !== false ? $dec : '';
+    }
+    return $stored;
+}
+
+function maskSecret(?string $plain): string {
+    $plain = trim((string)$plain);
+    if ($plain === '') return '';
+    $len = strlen($plain);
+    if ($len <= 8) return str_repeat('•', $len);
+    return substr($plain, 0, 4) . '••••••••' . substr($plain, -4);
+}
+
+function getRolePermissions(PDO $pdo, string $roleName): array {
+    $defaultMap = [
+        'Super Admin' => ['*'],
+        'Admin' => ['overview', 'users', 'generations', 'providers', 'finance', 'plans', 'studio', 'moderation', 'notifications', 'support', 'security'],
+        'Moderator' => ['overview', 'generations', 'moderation', 'support'],
+        'Finance Manager' => ['overview', 'users', 'finance', 'plans'],
+        'Support Agent' => ['overview', 'users', 'support', 'notifications'],
+    ];
+    try {
+        $stmt = $pdo->prepare("SELECT permissions_json FROM admin_roles WHERE name = ? LIMIT 1");
+        $stmt->execute([$roleName]);
+        $row = $stmt->fetch();
+        if ($row && !empty($row['permissions_json'])) {
+            $perms = json_decode($row['permissions_json'], true);
+            if (is_array($perms)) return $perms;
+        }
+    } catch (Throwable $e) {
+        // fallback to defaults if table hasn't migrated yet
+    }
+    return $defaultMap[$roleName] ?? [];
+}
+
+function getAuthenticatedUser(PDO $pdo): ?array {
     $token = getBearerToken();
-    if ($token === 'local_token_admin') return true;
-    if (!$token) {
-        http_response_code(401);
-        echo json_encode(['error' => 'No token provided']);
-        exit();
-    }
-    $pdo = getDB();
-    if (!$pdo) {
-        http_response_code(500);
-        echo json_encode(['error' => 'Database offline']);
-        exit();
-    }
-    $stmt = $pdo->prepare("SELECT u.role FROM sessions s JOIN users u ON s.user_id = u.id WHERE s.token = ?");
+    if (!$token) return null;
+
+    $stmt = $pdo->prepare("
+        SELECT u.id, u.name, u.email, u.role, u.credits, u.status, u.email_verified,
+               u.subscription_tier, u.country, u.country_code, u.city, u.last_active_at, u.created_at,
+               s.token AS session_token, s.last_seen_at
+        FROM sessions s
+        JOIN users u ON s.user_id = u.id
+        WHERE s.token = ?
+        LIMIT 1
+    ");
     $stmt->execute([$token]);
     $user = $stmt->fetch();
-    if (!$user || ($user['role'] !== 'Super Admin' && $user['role'] !== 'Admin')) {
-        http_response_code(403);
-        echo json_encode(['error' => 'Forbidden: Admin access required']);
-        exit();
+    if (!$user) return null;
+
+    // Best-effort touch last_active_at if older than 2 minutes
+    try {
+        $lastSeen = $user['last_seen_at'] ? strtotime($user['last_seen_at']) : 0;
+        if (time() - $lastSeen > 120) {
+            $pdo->prepare("UPDATE sessions SET last_seen_at = NOW() WHERE token = ?")->execute([$token]);
+            $pdo->prepare("UPDATE users SET last_active_at = NOW() WHERE id = ?")->execute([$user['id']]);
+        }
+    } catch (Throwable $e) {
+        // ignore if columns not migrated yet
     }
-    return true;
+
+    return $user;
 }
+
+function requireAdmin(?string $requiredPermission = null): array {
+    $token = getBearerToken();
+    if (!$token) {
+        sendJson(['success' => false, 'error' => 'Authentication token required'], 401);
+    }
+
+    $pdo = getDB();
+    if (!$pdo) {
+        sendJson(['success' => false, 'error' => 'MySQL database unavailable'], 503);
+    }
+
+    $user = getAuthenticatedUser($pdo);
+    if (!$user) {
+        sendJson(['success' => false, 'error' => 'Invalid or expired session token'], 401);
+    }
+
+    if (strtolower((string)$user['status']) !== 'active') {
+        sendJson(['success' => false, 'error' => 'Account is suspended or inactive'], 403);
+    }
+
+    $perms = getRolePermissions($pdo, (string)$user['role']);
+    if (empty($perms)) {
+        sendJson(['success' => false, 'error' => 'Forbidden: Admin privileges required'], 403);
+    }
+
+    if ($requiredPermission !== null && !in_array('*', $perms, true) && !in_array($requiredPermission, $perms, true)) {
+        sendJson(['success' => false, 'error' => 'Forbidden: Missing permission (' . $requiredPermission . ')'], 403);
+    }
+
+    $user['permissions'] = $perms;
+    return ['pdo' => $pdo, 'user' => $user];
+}
+
+function logAdminAction(PDO $pdo, array $adminUser, string $action, ?string $targetType = null, ?string $targetId = null, $details = null): void {
+    try {
+        $detailsStr = is_string($details) ? $details : ($details !== null ? json_encode($details, JSON_UNESCAPED_UNICODE) : null);
+        $stmt = $pdo->prepare("
+            INSERT INTO admin_activity_logs (id, admin_user_id, admin_email, action, target_type, target_id, details, ip_address)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ");
+        $stmt->execute([
+            makeId('aal'),
+            $adminUser['id'] ?? null,
+            $adminUser['email'] ?? null,
+            $action,
+            $targetType,
+            $targetId,
+            $detailsStr,
+            getClientIp()
+        ]);
+    } catch (Throwable $e) {
+        // Do not crash mutation if audit table hasn't been created yet
+    }
+}
+
+function getGuestIdFromRequest(array $body = []): ?string {
+    $raw = $_SERVER['HTTP_X_GUEST_ID'] ?? ($_GET['guest_id'] ?? ($body['guest_id'] ?? ''));
+    $raw = trim((string)$raw);
+    if ($raw !== '' && preg_match('/^guest_[a-zA-Z0-9_-]{8,64}$/', $raw)) {
+        return $raw;
+    }
+    return null;
+}
+
+function getActorScope(?array $authUser, array $body = []): ?string {
+    if ($authUser && !empty($authUser['id'])) {
+        return (string)$authUser['id'];
+    }
+    return getGuestIdFromRequest($body);
+}
+
+function claimGuestData(PDO $pdo, string $userId, ?string $guestId): void {
+    if (!$guestId || $guestId === $userId) return;
+    try {
+        $pdo->prepare("UPDATE elements SET user_id = ? WHERE user_id = ?")->execute([$userId, $guestId]);
+        $pdo->prepare("UPDATE runs SET user_id = ? WHERE user_id = ?")->execute([$userId, $guestId]);
+    } catch (Throwable $e) {
+        // non-fatal
+    }
+}
+
+function getPublicOriginUrl(): string {
+    $proto = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')
+        ? 'https'
+        : 'http';
+    $host = trim((string)($_SERVER['HTTP_HOST'] ?? 'spacix.ticketplaster.com'));
+    if ($host === '' || strpos($host, '127.0.0.1') !== false || strpos($host, 'localhost') !== false) {
+        return 'https://spacix.ticketplaster.com';
+    }
+    return $proto . '://' . $host;
+}
+

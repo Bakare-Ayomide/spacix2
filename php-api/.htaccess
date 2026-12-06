@@ -20,6 +20,7 @@ RewriteRule ^api/health/?$ api/health.php [QSA,L]
 RewriteRule ^api/elements/?(.*)$ api/elements.php?path=$1 [QSA,L]
 RewriteRule ^api/runs/?(.*)$ api/runs.php?path=$1 [QSA,L]
 RewriteRule ^api/projects/?(.*)$ api/projects.php?path=$1 [QSA,L]
+RewriteRule ^api/upload/?$ api/upload.php [QSA,L]
 RewriteRule ^api/generate/?$ api/generate.php [QSA,L]
 
 # Admin endpoints

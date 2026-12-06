@@ -1,6 +1,16 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Map as MapLibreMap, Marker, Popup } from 'maplibre-gl';
+import { Map as MapLibreMap, Marker, Popup, setWorkerUrl } from 'maplibre-gl';
 import { Globe } from 'lucide-react';
+
+function configureMapLibreWorker() {
+  if (typeof window === 'undefined') return;
+  try {
+    const base = typeof document !== 'undefined' && document.baseURI ? document.baseURI : window.location.href;
+    setWorkerUrl(new URL('assets/maplibre-gl-worker.mjs', base).href);
+  } catch {
+    setWorkerUrl('/assets/maplibre-gl-worker.mjs');
+  }
+}
 
 const COUNTRY_CENTROIDS: Record<string, [number, number]> = {
   US: [-98.5795, 39.8283],
@@ -56,6 +66,7 @@ export function GeoMap({ data }: { data: GeoPoint[] }) {
 
     let map: MapLibreMap | null = null;
     try {
+      configureMapLibreWorker();
       map = new MapLibreMap({
         container: el,
         style: {
@@ -83,8 +94,11 @@ export function GeoMap({ data }: { data: GeoPoint[] }) {
         attributionControl: false,
       });
 
-      map.on('error', () => {
-        // Keep map operational even if a tile misses; only fail if WebGL crashes
+      map.on('error', (evt: { error?: { message?: string } }) => {
+        const msg = String(evt?.error?.message || '');
+        if (/webgl|worker/i.test(msg)) {
+          setMapFailed(true);
+        }
       });
 
       mappablePoints.forEach((pt) => {

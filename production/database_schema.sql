@@ -75,6 +75,12 @@ CREATE TABLE IF NOT EXISTS `elements` (
   `user_id` VARCHAR(255) DEFAULT NULL,
   `category` VARCHAR(100) NOT NULL,
   `title` VARCHAR(255) NOT NULL,
+  `storage_type` VARCHAR(40) NOT NULL DEFAULT 'ftp',
+  `url` LONGTEXT DEFAULT NULL,
+  `thumbnail_url` LONGTEXT DEFAULT NULL,
+  `media_uuid` VARCHAR(120) DEFAULT NULL,
+  `mime_type` VARCHAR(120) DEFAULT NULL,
+  `file_size` BIGINT DEFAULT NULL,
   `data` LONGTEXT DEFAULT NULL,
   `is_featured` TINYINT(1) NOT NULL DEFAULT 0,
   `is_public` TINYINT(1) NOT NULL DEFAULT 0,
@@ -89,11 +95,13 @@ CREATE TABLE IF NOT EXISTS `elements` (
 CREATE TABLE IF NOT EXISTS `runs` (
   `id` VARCHAR(255) NOT NULL,
   `user_id` VARCHAR(255) DEFAULT NULL,
+  `app_id` VARCHAR(100) DEFAULT NULL,
   `type` VARCHAR(100) NOT NULL,
   `provider_id` VARCHAR(100) DEFAULT NULL,
   `model` VARCHAR(255) DEFAULT NULL,
   `prompt` TEXT DEFAULT NULL,
   `result_url` LONGTEXT DEFAULT NULL,
+  `media_uuid` VARCHAR(120) DEFAULT NULL,
   `status` VARCHAR(50) NOT NULL DEFAULT 'Completed',
   `cost` INT NOT NULL DEFAULT 5,
   `latency_ms` INT DEFAULT NULL,
@@ -104,6 +112,7 @@ CREATE TABLE IF NOT EXISTS `runs` (
   `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `idx_runs_user` (`user_id`),
+  KEY `idx_runs_app` (`app_id`),
   KEY `idx_runs_type` (`type`),
   KEY `idx_runs_status` (`status`),
   KEY `idx_runs_provider` (`provider_id`),
@@ -429,16 +438,42 @@ INSERT IGNORE INTO `credit_packages` (`id`, `name`, `credits`, `price_cents`, `c
 ('pkg_production', 'Production Pack (25,000 Credits)', 25000, 14999, 'USD', 5000, 1, 3);
 
 INSERT IGNORE INTO `ai_providers` (`id`, `name`, `slug`, `provider_type`, `base_url`, `auth_header`, `auth_prefix`, `health_check_path`, `models_json`, `pricing_json`, `priority`, `is_enabled`, `health_status`) VALUES
-('runware', 'Runware AI', 'runware', 'image', 'https://api.runware.ai/v1', 'Authorization', 'Bearer ', '', '["runware:100@1","runware:101@1","klingai:3@1"]', '{"cost_per_image":4,"cost_per_video":20}', 1, 1, 'unknown'),
+('runware', 'Runware AI', 'runware', 'multimodal', 'https://api.runware.ai/v1', 'Authorization', 'Bearer ', '', '["bfl:flux@3-image-klein","bfl:flux@3.1-image","runware:400@1","runware:100@1","runware:101@1","bfl:flux@erase","bfl:flux@outpainting","bfl:flux@vto","alibaba:qwen-image@3.0-pro","runware:500@1","runware:112@5","runware:controlnet-preprocess@depth","lightricks:ltx@2.5-pro","lightricks:ltx@2.5-fast","klingai:kling-video@3-standard","klingai:kling-video@3-pro","klingai:avatar@2.0-standard","minimax:h3@highspeed","minimax:h3@lite","alibaba:wan@3.0","prunaai:p-video@upscale","minimax:music@2.6","minimax:speech@2.8","mirelo:1@1","bytedance:seed-audio@1.0"]', '{"cost_per_image":4,"cost_per_video":20,"cost_per_audio":8}', 1, 1, 'unknown'),
 ('fal', 'fal.ai', 'fal', 'multimodal', 'https://fal.run', 'Authorization', 'Key ', '', '["fal-ai/flux-pro/v1.1","fal-ai/wan-2.1","fal-ai/kling-video/v1.6"]', '{"cost_per_image":5,"cost_per_video":25}', 2, 1, 'unknown'),
 ('openrouter', 'OpenRouter', 'openrouter', 'llm', 'https://openrouter.ai/api/v1', 'Authorization', 'Bearer ', '/models', '["google/gemini-2.5-flash","anthropic/claude-3.7-sonnet","openai/gpt-4o"]', '{"cost_per_1k_tokens":1}', 3, 1, 'unknown'),
 ('higgsfield', 'Open Higgsfield', 'higgsfield', 'video', 'https://api.higgsfield.ai/v1', 'Authorization', 'Bearer ', '/health', '["cinema-studio-v2","camera-control-27","character-motion"]', '{"cost_per_video":30}', 4, 1, 'unknown');
 
+INSERT IGNORE INTO `ai_provider_models` (`id`, `provider_id`, `model_key`, `display_name`, `category`, `credit_cost`, `is_enabled`) VALUES
+('rw_flux3_klein', 'runware', 'bfl:flux@3-image-klein', 'FLUX 3 Image Klein', 'image', 4, 1),
+('rw_flux31_image', 'runware', 'bfl:flux@3.1-image', 'FLUX 3.1 Image', 'image', 5, 1),
+('rw_flux2_dev', 'runware', 'runware:400@1', 'FLUX.2 Dev', 'image', 5, 1),
+('rw_flux1_schnell', 'runware', 'runware:100@1', 'FLUX.1 Schnell', 'image', 2, 1),
+('rw_flux1_dev', 'runware', 'runware:101@1', 'FLUX.1 Dev', 'image', 4, 1),
+('rw_flux_erase', 'runware', 'bfl:flux@erase', 'FLUX Inpainting / Erase', 'image', 5, 1),
+('rw_flux_outpaint', 'runware', 'bfl:flux@outpainting', 'FLUX Outpainting', 'image', 5, 1),
+('rw_flux_vto', 'runware', 'bfl:flux@vto', 'FLUX Virtual Try-On', 'image', 6, 1),
+('rw_qwen_img3', 'runware', 'alibaba:qwen-image@3.0-pro', 'Qwen-Image 3.0 Pro', 'image', 5, 1),
+('rw_clarity_up', 'runware', 'runware:500@1', 'Clarity Upscaler', 'image', 4, 1),
+('rw_birefnet_bg', 'runware', 'runware:112@5', 'BiRefNet BG Removal', 'image', 2, 1),
+('rw_depth_map', 'runware', 'runware:controlnet-preprocess@depth', 'Depth Map Estimator', 'image', 2, 1),
+('rw_ltx25_pro', 'runware', 'lightricks:ltx@2.5-pro', 'LTX-2.5 Pro', 'video', 18, 1),
+('rw_ltx25_fast', 'runware', 'lightricks:ltx@2.5-fast', 'LTX-2.5 Fast', 'video', 12, 1),
+('rw_kling3_std', 'runware', 'klingai:kling-video@3-standard', 'Kling 3.0 Standard', 'video', 20, 1),
+('rw_kling3_pro', 'runware', 'klingai:kling-video@3-pro', 'Kling 3.0 Pro', 'video', 28, 1),
+('rw_kling_avatar', 'runware', 'klingai:avatar@2.0-standard', 'Kling Avatar 2.0 Lip-Sync', 'video', 22, 1),
+('rw_minimax_h3', 'runware', 'minimax:h3@highspeed', 'MiniMax H3 Highspeed', 'video', 20, 1),
+('rw_wan_30', 'runware', 'alibaba:wan@3.0', 'Wan 3.0 Video', 'video', 18, 1),
+('rw_pvideo_up', 'runware', 'prunaai:p-video@upscale', 'Runware Video Upscaler', 'video', 15, 1),
+('rw_minimax_music26', 'runware', 'minimax:music@2.6', 'MiniMax Music 2.6', 'audio', 10, 1),
+('rw_minimax_speech28', 'runware', 'minimax:speech@2.8', 'MiniMax Speech 2.8', 'audio', 6, 1),
+('rw_mirelo_sfx', 'runware', 'mirelo:1@1', 'Mirelo SFX 1.5', 'audio', 6, 1),
+('rw_seed_audio', 'runware', 'bytedance:seed-audio@1.0', 'ByteDance SeedAudio 1.0', 'audio', 8, 1);
+
 INSERT IGNORE INTO `feature_settings` (`id`, `feature_key`, `name`, `category`, `description`, `is_enabled`, `min_plan`, `default_model`, `rate_limit_per_hour`) VALUES
-('feat_cinema_video', 'cinema_studio_video', 'Cinema Studio Video', 'video', 'Full cinematic video generation with 27 camera movements and lighting controls.', 1, 'creator', 'cinema-studio-v2', 40),
-('feat_image_studio', 'image_generation', 'Image Generation Studio', 'image', 'High-resolution image synthesis with camera bodies, lenses, and LUTs.', 1, 'free', 'fal-ai/flux-pro/v1.1', 120),
-('feat_audio_studio', 'audio_voice_studio', 'Audio & Voice Studio', 'audio', 'Voice synthesis, sound effects, and music production.', 1, 'free', 'elevenlabs-v2', 80),
-('feat_music_video', 'music_video_studio', 'Music Video Studio', 'studio', 'Multi-step music video workflow with lip-sync and beat timeline.', 1, 'creator', 'sync-lipsync-2', 30),
+('feat_cinema_video', 'cinema_studio_video', 'Cinema Studio Video', 'video', 'Full cinematic video generation with 27 camera movements and lighting controls.', 1, 'creator', 'lightricks:ltx@2.5-pro', 40),
+('feat_image_studio', 'image_generation', 'Image Generation Studio', 'image', 'High-resolution image synthesis with camera bodies, lenses, and LUTs.', 1, 'free', 'bfl:flux@3-image-klein', 120),
+('feat_audio_studio', 'audio_voice_studio', 'Audio & Voice Studio', 'audio', 'Voice synthesis, sound effects, and music production.', 1, 'free', 'minimax:music@2.6', 80),
+('feat_music_video', 'music_video_studio', 'Music Video Studio', 'studio', 'Multi-step music video workflow with lip-sync and beat timeline.', 1, 'creator', 'klingai:avatar@2.0-standard', 30),
 ('feat_reusable', 'reusable_elements', 'Reusable Elements (@ Mentions)', 'studio', 'Saved characters, outfits, locations, and audio stems.', 1, 'free', 'internal', 200);
 
 COMMIT;

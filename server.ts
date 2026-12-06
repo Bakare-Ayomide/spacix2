@@ -17,7 +17,12 @@ const REMOTE_API_ORIGIN = process.env.SPACIX_REMOTE_API || 'https://spacix.ticke
 async function startServer() {
   const app = express();
   app.use(cors());
-  app.use(express.json({ limit: '50mb' }));
+  const jsonParser = express.json({ limit: '50mb' });
+  app.use((req, res, next) => {
+    const ct = String(req.headers['content-type'] || '').toLowerCase();
+    if (ct.includes('multipart/form-data')) return next();
+    return jsonParser(req, res, next);
+  });
 
   const pool = mysql.createPool({
     host: process.env.DB_HOST || '102.203.116.13',
@@ -56,15 +61,30 @@ async function startServer() {
         };
         if (req.headers.authorization) headers['Authorization'] = String(req.headers.authorization);
         if (req.headers['x-admin-token']) headers['X-Admin-Token'] = String(req.headers['x-admin-token']);
-        if (req.headers['content-type']) headers['Content-Type'] = String(req.headers['content-type']);
+        if (req.headers['x-guest-id']) headers['X-Guest-Id'] = String(req.headers['x-guest-id']);
+        const contentType = String(req.headers['content-type'] || '');
+        if (contentType) headers['Content-Type'] = contentType;
 
         const method = req.method.toUpperCase();
         const hasBody = !['GET', 'HEAD', 'OPTIONS'].includes(method);
 
+        let bodyPayload: any = undefined;
+        if (hasBody) {
+          if (contentType.toLowerCase().includes('multipart/form-data')) {
+            const chunks: Buffer[] = [];
+            for await (const chunk of req) {
+              chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+            }
+            bodyPayload = Buffer.concat(chunks);
+          } else {
+            bodyPayload = JSON.stringify(req.body ?? {});
+          }
+        }
+
         const upstream = await fetch(targetUrl, {
           method,
           headers,
-          body: hasBody ? JSON.stringify(req.body ?? {}) : undefined,
+          body: bodyPayload,
         });
 
         const text = await upstream.text();

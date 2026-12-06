@@ -42,6 +42,7 @@ try {
 
     $token = bin2hex(random_bytes(24));
     $pdo->prepare("INSERT INTO sessions (token, user_id) VALUES (?, ?)")->execute([$token, $id]);
+    claimGuestData($pdo, $id, getGuestIdFromRequest($data));
 
     sendJson([
         'success' => true,

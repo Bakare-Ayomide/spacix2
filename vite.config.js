@@ -1,5 +1,5 @@
-import { cpSync, existsSync } from "node:fs";
-import { resolve } from "node:path";
+import { cpSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 import tailwindcss from "@tailwindcss/vite";
 
 function copyStaticWebDirs() {
@@ -14,6 +14,40 @@ function copyStaticWebDirs() {
         if (existsSync(src)) {
           cpSync(src, dest, { recursive: true });
         }
+      }
+    },
+  };
+}
+
+function maplibreWorkerAsset() {
+  const workerSrc = resolve(
+    import.meta.dirname,
+    "node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs"
+  );
+  const workerRoute = "/assets/maplibre-gl-worker.mjs";
+
+  return {
+    name: "maplibre-worker-asset",
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const pathname = (req.url || "").split("?")[0];
+        if (pathname === workerRoute || pathname === `/@fs${workerSrc}`) {
+          if (existsSync(workerSrc)) {
+            res.statusCode = 200;
+            res.setHeader("Content-Type", "text/javascript; charset=utf-8");
+            res.setHeader("Cache-Control", "no-cache");
+            res.end(readFileSync(workerSrc));
+            return;
+          }
+        }
+        next();
+      });
+    },
+    closeBundle() {
+      if (existsSync(workerSrc)) {
+        const dest = resolve(import.meta.dirname, "dist/assets/maplibre-gl-worker.mjs");
+        mkdirSync(dirname(dest), { recursive: true });
+        cpSync(workerSrc, dest);
       }
     },
   };
@@ -36,5 +70,5 @@ export default {
     outDir: "../dist",
     emptyOutDir: true,
   },
-  plugins: [tailwindcss(), copyStaticWebDirs()],
+  plugins: [tailwindcss(), copyStaticWebDirs(), maplibreWorkerAsset()],
 };

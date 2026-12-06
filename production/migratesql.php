@@ -459,6 +459,62 @@ try {
         }
     }, $migrationsReport);
 
+    // 008: Promote Runware as primary multimodal AI provider & persist elements / run URLs
+    recordMigration($pdo, '008_runware_primary_models', function (PDO $pdo) {
+        ensureColumn($pdo, 'elements', 'storage_type', "VARCHAR(40) NOT NULL DEFAULT 'ftp'");
+        ensureColumn($pdo, 'elements', 'url', "LONGTEXT DEFAULT NULL");
+        ensureColumn($pdo, 'elements', 'thumbnail_url', "LONGTEXT DEFAULT NULL");
+        ensureColumn($pdo, 'elements', 'media_uuid', "VARCHAR(120) DEFAULT NULL");
+        ensureColumn($pdo, 'elements', 'mime_type', "VARCHAR(120) DEFAULT NULL");
+        ensureColumn($pdo, 'elements', 'file_size', "BIGINT DEFAULT NULL");
+
+        ensureColumn($pdo, 'runs', 'app_id', "VARCHAR(100) DEFAULT NULL");
+        ensureColumn($pdo, 'runs', 'media_uuid', "VARCHAR(120) DEFAULT NULL");
+        ensureIndex($pdo, 'runs', 'idx_runs_app', '`app_id`');
+
+        $pdo->exec("UPDATE `ai_providers` SET
+            `provider_type` = 'multimodal',
+            `priority` = 1,
+            `is_enabled` = 1,
+            `models_json` = '[\"bfl:flux@3-image-klein\",\"bfl:flux@3.1-image\",\"runware:400@1\",\"runware:100@1\",\"runware:101@1\",\"bfl:flux@erase\",\"bfl:flux@outpainting\",\"bfl:flux@vto\",\"alibaba:qwen-image@3.0-pro\",\"runware:500@1\",\"runware:112@5\",\"runware:controlnet-preprocess@depth\",\"lightricks:ltx@2.5-pro\",\"lightricks:ltx@2.5-fast\",\"klingai:kling-video@3-standard\",\"klingai:kling-video@3-pro\",\"klingai:avatar@2.0-standard\",\"minimax:h3@highspeed\",\"minimax:h3@lite\",\"alibaba:wan@3.0\",\"prunaai:p-video@upscale\",\"minimax:music@2.6\",\"minimax:speech@2.8\",\"mirelo:1@1\",\"bytedance:seed-audio@1.0\"]',
+            `pricing_json` = '{\"cost_per_image\":4,\"cost_per_video\":20,\"cost_per_audio\":8}'
+            WHERE `id` = 'runware'");
+        $pdo->exec("UPDATE `ai_providers` SET `priority` = 2 WHERE `id` = 'fal' AND `priority` <= 1");
+        $pdo->exec("UPDATE `ai_providers` SET `priority` = 3 WHERE `id` = 'openrouter' AND `priority` <= 2");
+        $pdo->exec("UPDATE `ai_providers` SET `priority` = 4 WHERE `id` = 'higgsfield' AND `priority` <= 3");
+
+        $pdo->exec("INSERT IGNORE INTO `ai_provider_models` (`id`, `provider_id`, `model_key`, `display_name`, `category`, `credit_cost`, `is_enabled`) VALUES
+            ('rw_flux3_klein', 'runware', 'bfl:flux@3-image-klein', 'FLUX 3 Image Klein', 'image', 4, 1),
+            ('rw_flux31_image', 'runware', 'bfl:flux@3.1-image', 'FLUX 3.1 Image', 'image', 5, 1),
+            ('rw_flux2_dev', 'runware', 'runware:400@1', 'FLUX.2 Dev', 'image', 5, 1),
+            ('rw_flux1_schnell', 'runware', 'runware:100@1', 'FLUX.1 Schnell', 'image', 2, 1),
+            ('rw_flux1_dev', 'runware', 'runware:101@1', 'FLUX.1 Dev', 'image', 4, 1),
+            ('rw_flux_erase', 'runware', 'bfl:flux@erase', 'FLUX Inpainting / Erase', 'image', 5, 1),
+            ('rw_flux_outpaint', 'runware', 'bfl:flux@outpainting', 'FLUX Outpainting', 'image', 5, 1),
+            ('rw_flux_vto', 'runware', 'bfl:flux@vto', 'FLUX Virtual Try-On', 'image', 6, 1),
+            ('rw_qwen_img3', 'runware', 'alibaba:qwen-image@3.0-pro', 'Qwen-Image 3.0 Pro', 'image', 5, 1),
+            ('rw_clarity_up', 'runware', 'runware:500@1', 'Clarity Upscaler', 'image', 4, 1),
+            ('rw_birefnet_bg', 'runware', 'runware:112@5', 'BiRefNet BG Removal', 'image', 2, 1),
+            ('rw_depth_map', 'runware', 'runware:controlnet-preprocess@depth', 'Depth Map Estimator', 'image', 2, 1),
+            ('rw_ltx25_pro', 'runware', 'lightricks:ltx@2.5-pro', 'LTX-2.5 Pro', 'video', 18, 1),
+            ('rw_ltx25_fast', 'runware', 'lightricks:ltx@2.5-fast', 'LTX-2.5 Fast', 'video', 12, 1),
+            ('rw_kling3_std', 'runware', 'klingai:kling-video@3-standard', 'Kling 3.0 Standard', 'video', 20, 1),
+            ('rw_kling3_pro', 'runware', 'klingai:kling-video@3-pro', 'Kling 3.0 Pro', 'video', 28, 1),
+            ('rw_kling_avatar', 'runware', 'klingai:avatar@2.0-standard', 'Kling Avatar 2.0 Lip-Sync', 'video', 22, 1),
+            ('rw_minimax_h3', 'runware', 'minimax:h3@highspeed', 'MiniMax H3 Highspeed', 'video', 20, 1),
+            ('rw_wan_30', 'runware', 'alibaba:wan@3.0', 'Wan 3.0 Video', 'video', 18, 1),
+            ('rw_pvideo_up', 'runware', 'prunaai:p-video@upscale', 'Runware Video Upscaler', 'video', 15, 1),
+            ('rw_minimax_music26', 'runware', 'minimax:music@2.6', 'MiniMax Music 2.6', 'audio', 10, 1),
+            ('rw_minimax_speech28', 'runware', 'minimax:speech@2.8', 'MiniMax Speech 2.8', 'audio', 6, 1),
+            ('rw_mirelo_sfx', 'runware', 'mirelo:1@1', 'Mirelo SFX 1.5', 'audio', 6, 1),
+            ('rw_seed_audio', 'runware', 'bytedance:seed-audio@1.0', 'ByteDance SeedAudio 1.0', 'audio', 8, 1)");
+
+        $pdo->exec("UPDATE `feature_settings` SET `default_model` = 'lightricks:ltx@2.5-pro' WHERE `feature_key` = 'cinema_studio_video'");
+        $pdo->exec("UPDATE `feature_settings` SET `default_model` = 'bfl:flux@3-image-klein' WHERE `feature_key` = 'image_generation'");
+        $pdo->exec("UPDATE `feature_settings` SET `default_model` = 'minimax:music@2.6' WHERE `feature_key` = 'audio_voice_studio'");
+        $pdo->exec("UPDATE `feature_settings` SET `default_model` = 'klingai:avatar@2.0-standard' WHERE `feature_key` = 'music_video_studio'");
+    }, $migrationsReport);
+
     // Safe Repair: Ensure u_admin exists and replace ONLY old placeholder bcrypt string ($2a$10$X7vH8...)
     $adminEmail = 'earr.music@gmail.com';
     $admStmt = $pdo->prepare("SELECT id, password_hash FROM users WHERE email = ? LIMIT 1");

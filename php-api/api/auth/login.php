@@ -44,6 +44,8 @@ try {
         $sIns->execute([$token, $user['id']]);
     }
 
+    claimGuestData($pdo, (string)$user['id'], getGuestIdFromRequest($data));
+
     $perms = getRolePermissions($pdo, (string)$user['role']);
 
     sendJson([

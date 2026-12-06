@@ -1,5 +1,5 @@
 // App workspace view: builds forms from app.json, handles uploads/painting/presets, submits client-side runs, and shows history/how-it-works.
-import { el, icon, popover, closePopover, toast, clamp, fmtSeconds } from "./util.js";
+import { el, icon, popover, closePopover, toast, clamp, fmtSeconds, uploadManualFile } from "./util.js";
 import { t } from "./i18n.js";
 import {
   apps, byId, layoutOf, familyOf, VIDEO_TABS, videoTabOf,
@@ -20,15 +20,8 @@ const isFile = (inp) => FILE_TYPES.has(inp.type);
 let pending = null;
 
 async function fileToInputUrl(file) {
-  if (file.type?.startsWith("image/") && file.size <= 1.5 * 1024 * 1024) {
-    return await new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result));
-      reader.onerror = () => resolve(URL.createObjectURL(file));
-      reader.readAsDataURL(file);
-    });
-  }
-  return URL.createObjectURL(file);
+  const uploaded = await uploadManualFile(file);
+  return uploaded.url;
 }
 
 async function fetchAsFile(url, name = "input") {
@@ -648,6 +641,23 @@ export function workspaceView(appId) {
         }
       }
 
+      // Attach any @mentioned Reusable Element URLs from MySQL so Runware uses them as references
+      const promptTextJoined = Object.values(values).filter((v) => typeof v === "string").join(" ");
+      if (promptTextJoined.includes("@") && reusable.items.length > 0) {
+        const usedUrls = new Set(preparedInputs.map((i) => i.url));
+        for (const item of reusable.items) {
+          if (item.name && item.url && promptTextJoined.includes(`@${item.name}`) && !usedUrls.has(item.url)) {
+            usedUrls.add(item.url);
+            preparedInputs.push({
+              id: "reusable_ref",
+              type: item.category === "audio" ? "audio" : /\.(mp4|webm|mov)(\?|$)/i.test(item.url) ? "video" : "image",
+              name: item.name,
+              url: item.url,
+            });
+          }
+        }
+      }
+
       for (let i = 0; i < count; i++) {
         const entry = await feed.run(app.id, {
           values: { ...values },
@@ -723,51 +733,51 @@ export function workspaceView(appId) {
   // Context-aware Creative Control Categories for Image, Video, and Audio apps
   const IMAGE_CATEGORIES = [
     { id: "camera", name: "Camera Bodies", icon: "camera", items: [
-        { name: "ARRI Alexa 35", tag: "#ARRI_ALEXA_35", desc: "Industry standard cinema camera", thumb: "https://upload.wikimedia.org/wikipedia/commons/8/8c/ARRI_Alexa_Mini_LF.png" },
-        { name: "RED V-Raptor", tag: "#RED_V_RAPTOR", desc: "8K Vista Vision sensor", thumb: "https://upload.wikimedia.org/wikipedia/commons/f/f6/RED_Epic_Camera.png" },
-        { name: "Sony Venice 2", tag: "#SONY_VENICE_2", desc: "Full-frame 8K cinema look", thumb: "https://upload.wikimedia.org/wikipedia/commons/4/4c/Sony_FX9.png" },
-        { name: "Canon C500 Mk II", tag: "#CANON_C500_MK2", desc: "Cinematic color science", thumb: "https://upload.wikimedia.org/wikipedia/commons/3/37/Canon_EOS_C300_Mark_III.png" }
+        { name: "ARRI Alexa 35", tag: "#ARRI_ALEXA_35", desc: "Industry standard cinema camera" },
+        { name: "RED V-Raptor", tag: "#RED_V_RAPTOR", desc: "8K Vista Vision sensor" },
+        { name: "Sony Venice 2", tag: "#SONY_VENICE_2", desc: "Full-frame 8K cinema look" },
+        { name: "Canon C500 Mk II", tag: "#CANON_C500_MK2", desc: "Cinematic color science" }
       ]
     },
     { id: "lens", name: "Lenses & Focal Lengths", icon: "eye", items: [
-        { name: "Anamorphic 50mm", tag: "#ANAMORPHIC_50MM", desc: "Wide cinematic oval bokeh", thumb: "https://upload.wikimedia.org/wikipedia/commons/9/9d/Panavision_Anamorphic_Lens.png" },
-        { name: "Prime 35mm f/1.8", tag: "#PRIME_35MM", desc: "Natural human eye perspective", thumb: "https://upload.wikimedia.org/wikipedia/commons/5/50/Camera_lens_icon.png" },
-        { name: "Macro 100mm", tag: "#MACRO_100MM", desc: "Extreme close-up detail", thumb: "https://upload.wikimedia.org/wikipedia/commons/5/50/Camera_lens_icon.png" },
-        { name: "Telephoto 200mm", tag: "#TELEPHOTO_200MM", desc: "Compressed background isolation", thumb: "https://upload.wikimedia.org/wikipedia/commons/5/50/Camera_lens_icon.png" }
+        { name: "Anamorphic 50mm", tag: "#ANAMORPHIC_50MM", desc: "Wide cinematic oval bokeh" },
+        { name: "Prime 35mm f/1.8", tag: "#PRIME_35MM", desc: "Natural human eye perspective" },
+        { name: "Macro 100mm", tag: "#MACRO_100MM", desc: "Extreme close-up detail" },
+        { name: "Telephoto 200mm", tag: "#TELEPHOTO_200MM", desc: "Compressed background isolation" }
       ]
     },
     { id: "aperture", name: "Aperture & DOF", icon: "sliders", items: [
-        { name: "f/1.2 Shallow DOF", tag: "#APERTURE_F_1_2", desc: "Dreamy background blur", thumb: "https://upload.wikimedia.org/wikipedia/commons/5/50/Camera_lens_icon.png" },
-        { name: "f/2.8 Cinematic", tag: "#APERTURE_F_2_8", desc: "Balanced subject isolation", thumb: "https://upload.wikimedia.org/wikipedia/commons/5/50/Camera_lens_icon.png" },
-        { name: "f/8 Deep Focus", tag: "#DEEP_FOCUS", desc: "Sharp foreground to background", thumb: "https://upload.wikimedia.org/wikipedia/commons/5/50/Camera_lens_icon.png" }
+        { name: "f/1.2 Shallow DOF", tag: "#APERTURE_F_1_2", desc: "Dreamy background blur" },
+        { name: "f/2.8 Cinematic", tag: "#APERTURE_F_2_8", desc: "Balanced subject isolation" },
+        { name: "f/8 Deep Focus", tag: "#DEEP_FOCUS", desc: "Sharp foreground to background" }
       ]
     },
     { id: "lighting", name: "Lighting Setups", icon: "spark", items: [
-        { name: "Volumetric Lighting", tag: "#VOLUMETRIC_LIGHTING", desc: "Atmospheric light beams", thumb: "https://upload.wikimedia.org/wikipedia/commons/9/95/Studio_lighting_spotlight.png" },
-        { name: "Softbox Key", tag: "#SOFTBOX_KEY", desc: "Flattering diffused portrait light", thumb: "https://upload.wikimedia.org/wikipedia/commons/9/95/Studio_lighting_spotlight.png" },
-        { name: "Rim Lighting", tag: "#RIM_LIGHTING", desc: "Edge separation glow", thumb: "https://upload.wikimedia.org/wikipedia/commons/9/95/Studio_lighting_spotlight.png" }
+        { name: "Volumetric Lighting", tag: "#VOLUMETRIC_LIGHTING", desc: "Atmospheric light beams" },
+        { name: "Softbox Key", tag: "#SOFTBOX_KEY", desc: "Flattering diffused portrait light" },
+        { name: "Rim Lighting", tag: "#RIM_LIGHTING", desc: "Edge separation glow" }
       ]
     },
     { id: "lut", name: "Color Grading & LUTs", icon: "check", items: [
-        { name: "Kodak 2383 Print Film", tag: "#KODAK_2383_LUT", desc: "Classic Hollywood warm tone", thumb: "https://upload.wikimedia.org/wikipedia/commons/5/50/Camera_lens_icon.png" },
-        { name: "Teal & Orange", tag: "#TEAL_ORANGE", desc: "Modern blockbuster color grade", thumb: "https://upload.wikimedia.org/wikipedia/commons/5/50/Camera_lens_icon.png" },
-        { name: "Film Noir", tag: "#FILM_NOIR", desc: "High contrast monochrome", thumb: "https://upload.wikimedia.org/wikipedia/commons/5/50/Camera_lens_icon.png" }
+        { name: "Kodak 2383 Print Film", tag: "#KODAK_2383_LUT", desc: "Classic Hollywood warm tone" },
+        { name: "Teal & Orange", tag: "#TEAL_ORANGE", desc: "Modern blockbuster color grade" },
+        { name: "Film Noir", tag: "#FILM_NOIR", desc: "High contrast monochrome" }
       ]
     },
     { id: "composition", name: "Composition & Angles", icon: "view", items: [
-        { name: "Close-Up Shot", tag: "#CLOSE_UP", desc: "Intimate character focus", thumb: "https://upload.wikimedia.org/wikipedia/commons/5/50/Camera_lens_icon.png" },
-        { name: "Wide Cinematic Shot", tag: "#WIDE_SHOT", desc: "Epic environmental scope", thumb: "https://upload.wikimedia.org/wikipedia/commons/5/50/Camera_lens_icon.png" },
-        { name: "Low Angle", tag: "#LOW_ANGLE", desc: "Heroic powerful stature", thumb: "https://upload.wikimedia.org/wikipedia/commons/5/50/Camera_lens_icon.png" }
+        { name: "Close-Up Shot", tag: "#CLOSE_UP", desc: "Intimate character focus" },
+        { name: "Wide Cinematic Shot", tag: "#WIDE_SHOT", desc: "Epic environmental scope" },
+        { name: "Low Angle", tag: "#LOW_ANGLE", desc: "Heroic powerful stature" }
       ]
     },
     { id: "stock", name: "Film Stocks & Formats", icon: "video", items: [
-        { name: "35mm Film Stock", tag: "#FORMAT_35MM", desc: "Organic fine grain structure", thumb: "https://upload.wikimedia.org/wikipedia/commons/5/50/Camera_lens_icon.png" },
-        { name: "IMAX 70mm", tag: "#FORMAT_IMAX", desc: "Massive resolution & clarity", thumb: "https://upload.wikimedia.org/wikipedia/commons/5/50/Camera_lens_icon.png" }
+        { name: "35mm Film Stock", tag: "#FORMAT_35MM", desc: "Organic fine grain structure" },
+        { name: "IMAX 70mm", tag: "#FORMAT_IMAX", desc: "Massive resolution & clarity" }
       ]
     },
     { id: "filter", name: "Filters & Effects", icon: "spark", items: [
-        { name: "Black Pro-Mist", tag: "#BLACK_PRO_MIST", desc: "Subtle highlight halation", thumb: "https://upload.wikimedia.org/wikipedia/commons/5/50/Camera_lens_icon.png" },
-        { name: "Anamorphic Streaks", tag: "#ANAMORPHIC_STREAKS", desc: "Horizontal lens flares", thumb: "https://upload.wikimedia.org/wikipedia/commons/5/50/Camera_lens_icon.png" }
+        { name: "Black Pro-Mist", tag: "#BLACK_PRO_MIST", desc: "Subtle highlight halation" },
+        { name: "Anamorphic Streaks", tag: "#ANAMORPHIC_STREAKS", desc: "Horizontal lens flares" }
       ]
     }
   ];
@@ -781,10 +791,10 @@ export function workspaceView(appId) {
 
   const AUDIO_CATEGORIES = [
     { id: "voice", name: "Voice Type & Gender", icon: "mic", items: [
-        { name: "Warm Baritone Male", tag: "#VOICE_BARITONE", desc: "Rich narrative resonance", thumb: "https://upload.wikimedia.org/wikipedia/commons/6/6f/Neumann_U87_Ai.png" },
-        { name: "Clear Soprano Female", tag: "#VOICE_SOPRANO", desc: "Crisp vocal clarity", thumb: "https://upload.wikimedia.org/wikipedia/commons/6/6f/Neumann_U87_Ai.png" },
-        { name: "Cinematic Trailer Voice", tag: "#VOICE_EPIC_TRAILER", desc: "Deep booming presence", thumb: "https://upload.wikimedia.org/wikipedia/commons/2/22/Shure_SM7B.png" },
-        { name: "Soft Spoken Gentle", tag: "#VOICE_GENTLE", desc: "Intimate ASMR tone", thumb: "https://upload.wikimedia.org/wikipedia/commons/2/22/Shure_SM7B.png" }
+        { name: "Warm Baritone Male", tag: "#VOICE_BARITONE", desc: "Rich narrative resonance" },
+        { name: "Clear Soprano Female", tag: "#VOICE_SOPRANO", desc: "Crisp vocal clarity" },
+        { name: "Cinematic Trailer Voice", tag: "#VOICE_EPIC_TRAILER", desc: "Deep booming presence" },
+        { name: "Soft Spoken Gentle", tag: "#VOICE_GENTLE", desc: "Intimate ASMR tone" }
       ]
     },
     { id: "accent", name: "Accent & Dialect", icon: "globe", items: [
@@ -802,9 +812,9 @@ export function workspaceView(appId) {
       ]
     },
     { id: "mic", name: "Microphone & Studio", icon: "sliders", items: [
-        { name: "Neumann U87 Studio Condenser", tag: "#MIC_NEUMANN_U87", desc: "Broadcast pristine vocals", thumb: "https://upload.wikimedia.org/wikipedia/commons/6/6f/Neumann_U87_Ai.png" },
-        { name: "Shure SM7B Dynamic", tag: "#MIC_SHURE_SM7B", desc: "Warm rich radio voice", thumb: "https://upload.wikimedia.org/wikipedia/commons/2/22/Shure_SM7B.png" },
-        { name: "Vintage Ribbon Mic", tag: "#MIC_RIBBON", desc: "Classic 1950s warmth", thumb: "https://upload.wikimedia.org/wikipedia/commons/6/6f/Neumann_U87_Ai.png" }
+        { name: "Neumann U87 Studio Condenser", tag: "#MIC_NEUMANN_U87", desc: "Broadcast pristine vocals" },
+        { name: "Shure SM7B Dynamic", tag: "#MIC_SHURE_SM7B", desc: "Warm rich radio voice" },
+        { name: "Vintage Ribbon Mic", tag: "#MIC_RIBBON", desc: "Classic 1950s warmth" }
       ]
     },
     { id: "effects", name: "Audio Effects & Processing", icon: "check", items: [
@@ -925,6 +935,10 @@ export function workspaceView(appId) {
       const textBefore = val.slice(0, cursorPos);
       const matchHash = /(?:^|\s)#([a-zA-Z0-9_]*)$/.exec(textBefore);
       const matchAt = /(?:^|\s)@([a-zA-Z0-9_\s]*)$/.exec(textBefore);
+
+      if (matchAt && !reusable.loaded) {
+        reusable.load().catch(() => {});
+      }
 
       if (matchHash || matchAt) {
         const isAt = Boolean(matchAt);

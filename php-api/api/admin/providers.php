@@ -73,22 +73,41 @@ try {
             $t0 = microtime(true);
             $httpCode = 0;
             $curlErr = '';
+            $respBody = '';
 
             if (function_exists('curl_init')) {
                 $ch = curl_init($url);
                 $headers = ['Accept: application/json'];
-                if ($apiKey !== '') {
-                    $headers[] = ($prov['auth_header'] ?: 'Authorization') . ': ' . ($prov['auth_prefix'] ?? 'Bearer ') . $apiKey;
+                $isRunware = ($id === 'runware' || strtolower((string)($prov['slug'] ?? '')) === 'runware' || stripos($url, 'api.runware.ai') !== false);
+
+                if ($isRunware) {
+                    $headers[] = 'Content-Type: application/json';
+                    $payload = json_encode([
+                        ['taskType' => 'authentication', 'apiKey' => $apiKey]
+                    ]);
+                    curl_setopt_array($ch, [
+                        CURLOPT_RETURNTRANSFER => true,
+                        CURLOPT_POST => true,
+                        CURLOPT_POSTFIELDS => $payload,
+                        CURLOPT_TIMEOUT => 8,
+                        CURLOPT_CONNECTTIMEOUT => 4,
+                        CURLOPT_HTTPHEADER => $headers,
+                        CURLOPT_SSL_VERIFYPEER => true,
+                    ]);
+                } else {
+                    if ($apiKey !== '') {
+                        $headers[] = ($prov['auth_header'] ?: 'Authorization') . ': ' . ($prov['auth_prefix'] ?? 'Bearer ') . $apiKey;
+                    }
+                    curl_setopt_array($ch, [
+                        CURLOPT_RETURNTRANSFER => true,
+                        CURLOPT_TIMEOUT => 6,
+                        CURLOPT_CONNECTTIMEOUT => 4,
+                        CURLOPT_HTTPHEADER => $headers,
+                        CURLOPT_NOBODY => false,
+                        CURLOPT_SSL_VERIFYPEER => true,
+                    ]);
                 }
-                curl_setopt_array($ch, [
-                    CURLOPT_RETURNTRANSFER => true,
-                    CURLOPT_TIMEOUT => 6,
-                    CURLOPT_CONNECTTIMEOUT => 4,
-                    CURLOPT_HTTPHEADER => $headers,
-                    CURLOPT_NOBODY => false,
-                    CURLOPT_SSL_VERIFYPEER => true,
-                ]);
-                curl_exec($ch);
+                $respBody = (string)curl_exec($ch);
                 $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
                 $curlErr = (string)curl_error($ch);
                 curl_close($ch);
@@ -99,6 +118,12 @@ try {
             $latencyMs = (int)round((microtime(true) - $t0) * 1000);
             $reachable = $httpCode >= 200 && $httpCode < 500;
             $statusLabel = $reachable ? ($apiKey === '' ? 'reachable_no_key' : ($httpCode < 400 ? 'healthy' : 'auth_error_' . $httpCode)) : 'unreachable';
+            if ($statusLabel === 'healthy' && $respBody !== '') {
+                $dec = json_decode($respBody, true);
+                if (is_array($dec) && !empty($dec['errors'])) {
+                    $statusLabel = 'auth_error_' . ($httpCode ?: 401);
+                }
+            }
 
             $pdo->prepare("UPDATE ai_providers SET health_status = ?, last_latency_ms = ?, total_requests = total_requests + 1, total_errors = total_errors + ?, last_checked_at = NOW() WHERE id = ?")
                 ->execute([$statusLabel, $latencyMs, $reachable ? 0 : 1, $id]);
