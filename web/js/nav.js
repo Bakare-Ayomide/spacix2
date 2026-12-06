@@ -9,6 +9,8 @@ export function topbar({ onLang }) {
   let user = null;
   let isAdmin = false;
 
+  const STAFF_ROLES = new Set(['Super Admin', 'Admin', 'Moderator', 'Finance Manager', 'Support Agent']);
+
   function loadUserState() {
     user = null;
     isAdmin = false;
@@ -16,7 +18,7 @@ export function topbar({ onLang }) {
       const userStr = localStorage.getItem('spacix_user');
       if (userStr) {
         user = JSON.parse(userStr);
-        if (user && (user.role === 'Super Admin' || user.role === 'Admin')) {
+        if (user && (STAFF_ROLES.has(user.role) || (Array.isArray(user.permissions) && user.permissions.length > 0))) {
           isAdmin = true;
         }
       }
@@ -24,7 +26,7 @@ export function topbar({ onLang }) {
   }
   loadUserState();
 
-  const items = [
+  const baseItems = [
     ["explore", "#/", "compass"],
     ["image", "#/image", "image"],
     ["video", "#/video", "video"],
@@ -34,17 +36,18 @@ export function topbar({ onLang }) {
     ["elements", "#/elements", "box"],
   ];
 
-  if (isAdmin) {
-    items.push(["admin", "#/admin", "shield"]);
-  }
-
   const links = new Map();
   const nav = el("nav", { class: "nav-main", "aria-label": "SPACIX" });
-  for (const [key, hash] of items) {
+  for (const [key, hash] of baseItems) {
     const a = el("a", { href: hash }, t(`nav.${key}`));
     links.set(key, a);
     nav.append(a);
   }
+
+  const adminLink = el("a", { href: "#/admin" }, t("nav.admin"));
+  adminLink.hidden = !isAdmin;
+  links.set("admin", adminLink);
+  nav.append(adminLink);
 
   nav.append(el("span", { class: "sep opt-hide" }));
   for (const f of FEATURED) {
@@ -65,8 +68,9 @@ export function topbar({ onLang }) {
   // phones: the same links in a menu
   const menuBtn = el("button", { class: "icon-btn menu-btn", type: "button", "aria-label": t("nav.menu") }, icon("menu"));
   menuBtn.onclick = () => {
+    const currentItems = isAdmin ? [...baseItems, ["admin", "#/admin", "shield"]] : baseItems;
     const rows = [
-      ...items.map(([key, hash, ic]) => [t(`nav.${key}`), hash, ic]),
+      ...currentItems.map(([key, hash, ic]) => [t(`nav.${key}`), hash, ic]),
       ...FEATURED.filter((f) => byId.has(f.id)).map((f) => [byId.get(f.id).name, `#/app/${f.id}`, "spark"]),
     ];
     popover(menuBtn, el("div", {}, ...rows.map(([label, hash, ic]) => el("a", { class: "opt", href: hash, onclick: closePopover }, icon(ic), label))));
@@ -77,6 +81,7 @@ export function topbar({ onLang }) {
 
   window.addEventListener('auth-change', () => {
     loadUserState();
+    adminLink.hidden = !isAdmin;
     authBtn.href = user ? "#/profile" : "#/auth";
     while (authBtn.childNodes.length > 1) {
       authBtn.removeChild(authBtn.lastChild);

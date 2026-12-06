@@ -1,0 +1,41 @@
+RewriteEngine On
+
+# Preserve Authorization & X-Admin-Token headers on cPanel Apache/LiteSpeed
+RewriteCond %{HTTP:Authorization} .
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# Auth endpoints
+RewriteRule ^api/auth/register/?$ api/auth/register.php [QSA,L]
+RewriteRule ^api/auth/login/?$ api/auth/login.php [QSA,L]
+RewriteRule ^api/auth/logout/?$ api/auth/logout.php [QSA,L]
+RewriteRule ^api/auth/recover/?$ api/auth/recover.php [QSA,L]
+RewriteRule ^api/auth/me/?$ api/auth/me.php [QSA,L]
+
+# Public / Studio endpoints
+RewriteRule ^api/health/?$ api/health.php [QSA,L]
+RewriteRule ^api/elements/?(.*)$ api/elements.php?path=$1 [QSA,L]
+RewriteRule ^api/runs/?(.*)$ api/runs.php?path=$1 [QSA,L]
+RewriteRule ^api/projects/?(.*)$ api/projects.php?path=$1 [QSA,L]
+RewriteRule ^api/generate/?$ api/generate.php [QSA,L]
+
+# Admin endpoints
+RewriteRule ^api/admin/overview/?$ api/admin/overview.php [QSA,L]
+RewriteRule ^api/admin/stats/?$ api/admin/stats.php [QSA,L]
+RewriteRule ^api/admin/users/?$ api/admin/users.php [QSA,L]
+RewriteRule ^api/admin/generations/?$ api/admin/generations.php [QSA,L]
+RewriteRule ^api/admin/providers/?$ api/admin/providers.php [QSA,L]
+RewriteRule ^api/admin/finance/?$ api/admin/finance.php [QSA,L]
+RewriteRule ^api/admin/plans/?$ api/admin/plans.php [QSA,L]
+RewriteRule ^api/admin/features/?$ api/admin/features.php [QSA,L]
+RewriteRule ^api/admin/moderation/?$ api/admin/moderation.php [QSA,L]
+RewriteRule ^api/admin/notifications/?$ api/admin/notifications.php [QSA,L]
+RewriteRule ^api/admin/support/?$ api/admin/support.php [QSA,L]
+RewriteRule ^api/admin/security/?$ api/admin/security.php [QSA,L]
+RewriteRule ^api/admin/system/?$ api/admin/system.php [QSA,L]
+
+# SPA fallback
+RewriteRule ^ index.html [L]

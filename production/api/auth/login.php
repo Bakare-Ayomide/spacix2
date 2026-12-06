@@ -1,48 +1,52 @@
 <?php
-header('Content-Type: application/json');
-ini_set('display_errors', 0);
-error_reporting(E_ALL);
+require_once __DIR__ . '/../db.php';
 
 try {
-    require_once __DIR__ . '/../db.php';
-    $rawInput = file_get_contents('php://input');
-    $data = json_decode($rawInput, true);
-    if (!is_array($data)) $data = $_POST;
-    
-    $email = trim(isset($data['email']) ? $data['email'] : (isset($_POST['email']) ? $_POST['email'] : ''));
-    $password = isset($data['password']) ? $data['password'] : (isset($_POST['password']) ? $_POST['password'] : '');
+    $data = readJsonBody();
+    $email = strtolower(trim((string)($data['email'] ?? '')));
+    $password = (string)($data['password'] ?? '');
 
-    if ($email === 'earr.music@gmail.com' && $password === '@f33rinimi') {
-        echo json_encode([
-            'success' => true,
-            'token' => 'local_token_admin',
-            'user' => ['id' => 'u_admin', 'name' => 'Alex Rivers (Admin)', 'email' => $email, 'role' => 'Super Admin', 'credits' => 50000]
-        ]);
-        exit();
+    if ($email === '' || $password === '') {
+        sendJson(['success' => false, 'error' => 'Email and password are required'], 400);
     }
 
     $pdo = getDB();
     if (!$pdo) {
-        http_response_code(500);
-        echo json_encode(['success' => false, 'error' => 'Database connection failed']);
-        exit();
+        sendJson(['success' => false, 'error' => 'Database connection unavailable'], 503);
     }
 
-    $stmt = $pdo->prepare("SELECT * FROM users WHERE email = ?");
+    $stmt = $pdo->prepare("SELECT * FROM users WHERE LOWER(email) = ? LIMIT 1");
     $stmt->execute([$email]);
     $user = $stmt->fetch();
-    
-    if (!$user || !password_verify($password, $user['password_hash'])) {
-        http_response_code(401);
-        echo json_encode(['success' => false, 'error' => 'Invalid email or password']);
-        exit();
+
+    if (!$user || !password_verify($password, (string)$user['password_hash'])) {
+        sendJson(['success' => false, 'error' => 'Invalid email or password'], 401);
     }
-    
-    $token = bin2hex(random_bytes(16));
-    $sIns = $pdo->prepare("INSERT INTO sessions (token, user_id) VALUES (?, ?)");
-    $sIns->execute([$token, $user['id']]);
-    
-    echo json_encode([
+
+    if (strtolower((string)$user['status']) !== 'active') {
+        $reason = $user['suspended_reason'] ? (' Reason: ' . $user['suspended_reason']) : '';
+        sendJson(['success' => false, 'error' => 'Account is ' . $user['status'] . '.' . $reason], 403);
+    }
+
+    $token = bin2hex(random_bytes(24));
+    $ip = getClientIp();
+    $ua = substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 500);
+    $cfCountry = !empty($_SERVER['HTTP_CF_IPCOUNTRY']) ? strtoupper(substr(trim((string)$_SERVER['HTTP_CF_IPCOUNTRY']), 0, 10)) : null;
+
+    try {
+        $sIns = $pdo->prepare("INSERT INTO sessions (token, user_id, ip_address, user_agent, last_seen_at) VALUES (?, ?, ?, ?, NOW())");
+        $sIns->execute([$token, $user['id'], $ip, $ua]);
+        $pdo->prepare("UPDATE users SET last_active_at = NOW(), country_code = COALESCE(country_code, ?) WHERE id = ?")
+            ->execute([$cfCountry, $user['id']]);
+    } catch (Throwable $e) {
+        // Fallback if sessions columns haven't migrated yet
+        $sIns = $pdo->prepare("INSERT INTO sessions (token, user_id) VALUES (?, ?)");
+        $sIns->execute([$token, $user['id']]);
+    }
+
+    $perms = getRolePermissions($pdo, (string)$user['role']);
+
+    sendJson([
         'success' => true,
         'token' => $token,
         'user' => [
@@ -50,10 +54,12 @@ try {
             'name' => $user['name'],
             'email' => $user['email'],
             'role' => $user['role'],
-            'credits' => (int)$user['credits']
+            'credits' => (int)$user['credits'],
+            'status' => $user['status'],
+            'subscription_tier' => $user['subscription_tier'] ?? 'free',
+            'permissions' => $perms,
         ]
     ]);
 } catch (Throwable $e) {
-    http_response_code(500);
-    echo json_encode(['success' => false, 'error' => 'Login exception: ' . $e->getMessage()]);
+    sendJson(['success' => false, 'error' => 'Login error: ' . $e->getMessage()], 500);
 }

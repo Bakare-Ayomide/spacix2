@@ -1,8 +1,11 @@
 {
   "compilerOptions": {
     "target": "es2023",
-    "module": "nodenext",
-    "moduleResolution": "nodenext",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "allowJs": true,
     "allowImportingTsExtensions": true,
     "noEmit": true,
     "strict": true,
@@ -10,5 +13,5 @@
     "verbatimModuleSyntax": false,
     "types": ["node"]
   },
-  "include": ["test/**/*.ts"]
+  "include": ["test/**/*.ts", "web/js/admin-app/**/*.ts", "web/js/admin-app/**/*.tsx"]
 }

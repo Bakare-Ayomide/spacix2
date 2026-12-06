@@ -1,0 +1,54 @@
+@import "tailwindcss/theme.css";
+@import "tailwindcss/utilities.css";
+@import "maplibre-gl/dist/maplibre-gl.css";
+
+.spacix-admin {
+  --adm-bg: #09090b;
+  --adm-surface: #111114;
+  --adm-surface-2: #17171c;
+  --adm-border: #24242b;
+  --adm-border-strong: #32323b;
+  --adm-ink: #f4f4f5;
+  --adm-muted: #9898a3;
+  --adm-accent: #38bdf8;
+  --adm-accent-ink: #04131d;
+  font-family: "Inter Variable", "Inter", system-ui, -apple-system, sans-serif;
+  color: var(--adm-ink);
+  background: var(--adm-bg);
+}
+
+.spacix-admin *,
+.spacix-admin *::before,
+.spacix-admin *::after {
+  box-sizing: border-box;
+  border-color: var(--adm-border);
+}
+
+.spacix-admin .font-display {
+  font-family: "Archivo Variable", "Archivo", "Inter Variable", sans-serif;
+}
+
+.spacix-admin .tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.spacix-admin input,
+.spacix-admin textarea,
+.spacix-admin select {
+  font: inherit;
+  color: var(--adm-ink);
+}
+
+.spacix-admin button {
+  font: inherit;
+}
+
+.spacix-admin .maplibregl-canvas {
+  outline: none;
+}
+
+.spacix-admin .maplibregl-ctrl-bottom-right,
+.spacix-admin .maplibregl-ctrl-bottom-left {
+  font-size: 10px;
+  opacity: 0.7;
+}

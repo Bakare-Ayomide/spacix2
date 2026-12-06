@@ -1,0 +1,24 @@
+-- Migration 002: Extend Core Tables with Geo, Telemetry, Session Context & Indexes
+-- Note: migratesql.php executes column/index checks via INFORMATION_SCHEMA for MySQL 5.7/8.0/MariaDB compatibility.
+-- Rollback guidance:
+--   ALTER TABLE users DROP COLUMN email_verified, DROP COLUMN subscription_tier, DROP COLUMN country, DROP COLUMN country_code, DROP COLUMN city, DROP COLUMN latitude, DROP COLUMN longitude, DROP COLUMN suspended_reason, DROP COLUMN last_active_at;
+--   ALTER TABLE sessions DROP COLUMN ip_address, DROP COLUMN user_agent, DROP COLUMN last_seen_at, DROP COLUMN expires_at;
+--   ALTER TABLE runs DROP COLUMN provider_id, DROP COLUMN latency_ms, DROP COLUMN error_message, DROP COLUMN is_featured, DROP COLUMN moderation_status;
+
+-- Reference statements (applied idempotently by migratesql.php):
+-- ALTER TABLE users ADD COLUMN email_verified TINYINT(1) NOT NULL DEFAULT 0;
+-- ALTER TABLE users ADD COLUMN subscription_tier VARCHAR(100) NOT NULL DEFAULT 'free';
+-- ALTER TABLE users ADD COLUMN country VARCHAR(100) DEFAULT NULL;
+-- ALTER TABLE users ADD COLUMN country_code VARCHAR(10) DEFAULT NULL;
+-- ALTER TABLE users ADD COLUMN city VARCHAR(120) DEFAULT NULL;
+-- ALTER TABLE users ADD COLUMN latitude DECIMAL(9,6) DEFAULT NULL;
+-- ALTER TABLE users ADD COLUMN longitude DECIMAL(9,6) DEFAULT NULL;
+-- ALTER TABLE users ADD COLUMN suspended_reason VARCHAR(500) DEFAULT NULL;
+-- ALTER TABLE users ADD COLUMN last_active_at TIMESTAMP NULL DEFAULT NULL;
+-- CREATE INDEX idx_users_role ON users(role);
+-- CREATE INDEX idx_users_status ON users(status);
+-- CREATE INDEX idx_users_created_at ON users(created_at);
+-- CREATE INDEX idx_runs_user ON runs(user_id);
+-- CREATE INDEX idx_runs_type ON runs(type);
+-- CREATE INDEX idx_runs_status ON runs(status);
+-- CREATE INDEX idx_runs_created ON runs(created_at);

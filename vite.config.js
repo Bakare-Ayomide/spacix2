@@ -1,5 +1,6 @@
 import { cpSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
+import tailwindcss from "@tailwindcss/vite";
 
 function copyStaticWebDirs() {
   return {
@@ -35,5 +36,5 @@ export default {
     outDir: "../dist",
     emptyOutDir: true,
   },
-  plugins: [copyStaticWebDirs()],
+  plugins: [tailwindcss(), copyStaticWebDirs()],
 };

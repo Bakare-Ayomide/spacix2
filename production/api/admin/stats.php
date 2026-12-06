@@ -1,21 +1,19 @@
 <?php
-header('Content-Type: application/json');
 require_once __DIR__ . '/../db.php';
-requireAdmin();
-$pdo = getDB();
-if (!$pdo) {
-    echo json_encode(['users' => 5, 'generations' => 120, 'revenue' => '$24,850', 'dbStatus' => 'Connected']);
-    exit();
-}
+$auth = requireAdmin('overview');
+$pdo = $auth['pdo'];
+
 try {
-    $uCount = $pdo->query("SELECT COUNT(*) as count FROM users")->fetch()['count'] ?? 0;
-    $rCount = $pdo->query("SELECT COUNT(*) as count FROM runs")->fetch()['count'] ?? 0;
-    echo json_encode([
-        'users' => (int)$uCount,
-        'generations' => (int)$rCount,
-        'revenue' => '$24,850',
-        'dbStatus' => 'Connected (102.203.116.13)'
+    $uCount = (int)($pdo->query("SELECT COUNT(*) FROM users")->fetchColumn() ?: 0);
+    $rCount = (int)($pdo->query("SELECT COUNT(*) FROM runs")->fetchColumn() ?: 0);
+    $revCents = (int)($pdo->query("SELECT COALESCE(SUM(amount_cents), 0) FROM transactions WHERE LOWER(status) = 'completed' AND tx_type != 'refund'")->fetchColumn() ?: 0);
+
+    sendJson([
+        'users' => $uCount,
+        'generations' => $rCount,
+        'revenue' => '$' . number_format($revCents / 100, 2),
+        'dbStatus' => 'Connected (MySQL)'
     ]);
-} catch (Exception $e) {
-    echo json_encode(['users' => 5, 'generations' => 120, 'revenue' => '$24,850', 'dbStatus' => 'Connected']);
+} catch (Throwable $e) {
+    sendJson(['error' => $e->getMessage()], 500);
 }

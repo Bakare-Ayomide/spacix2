@@ -1,12 +1,13 @@
 <?php
-header('Content-Type: application/json');
 require_once __DIR__ . '/../db.php';
+
 $token = getBearerToken();
 if ($token) {
     $pdo = getDB();
     if ($pdo) {
-        $stmt = $pdo->prepare("DELETE FROM sessions WHERE token = ?");
-        $stmt->execute([$token]);
+        try {
+            $pdo->prepare("DELETE FROM sessions WHERE token = ?")->execute([$token]);
+        } catch (Throwable $e) {}
     }
 }
-echo json_encode(['success' => true]);
+sendJson(['success' => true]);
