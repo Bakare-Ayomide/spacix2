@@ -11,6 +11,7 @@ import { openPainter, maskPreview } from "./paint.js";
 import { needNode } from "./models.js";
 import { flagButton, flags } from "./flags.js";
 import { musicVideoStudio } from "./music-video.js";
+import { openSlopStudio } from "./openslop-studio.js";
 import { reusable, openReusablePicker } from "./reusable.js";
 
 const FILE_TYPES = new Set(["image", "video", "audio"]);
@@ -109,6 +110,7 @@ export function workspaceView(appId) {
     };
   }
   if (appId === "music-video") return musicVideoStudio(app);
+  if (appId === "openslop-studio") return openSlopStudio(app);
 
   const layout = layoutOf(app);
   const values = {};

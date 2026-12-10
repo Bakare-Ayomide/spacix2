@@ -25,7 +25,7 @@ export async function loadCatalog() {
 
 /** Apps grouped like a store: a card can only sit in one row. */
 export const CATEGORIES = [
-  { id: "create", apps: ["music-video", "create-image", "cinema-studio", "cinema-video", "z-image", "moss-image", "moodboard", "styles", "video-t2v", "video", "h3-video", "h3-photo", "music", "sfx"] },
+  { id: "create", apps: ["openslop-studio", "music-video", "create-image", "cinema-studio", "cinema-video", "z-image", "moss-image", "moodboard", "styles", "video-t2v", "video", "h3-video", "h3-photo", "music", "sfx"] },
   { id: "identity", apps: ["character", "character-3", "speak", "talking", "recast", "motion-transfer", "genjutsu", "dub", "character-swap", "face-swap"] },
   { id: "camera", apps: ["camera-moves", "camera-copy", "reshoot", "reframe", "extend-video", "transitions", "angles", "shots", "zooms", "whats-next", "bullet-time-scene", "bullet-time-white", "bullet-time-splash"] },
   { id: "style", apps: ["relight", "style-reference", "mixed-media", "upscale", "upscale-video", "sdr-hdr", "smooth", "remove-bg", "video-remove-bg", "depth-map", "expand-image"] },
@@ -52,7 +52,7 @@ export const VIDEO_TABS = [
 export const videoTabOf = (id) => VIDEO_TABS.find((tab) => tab.apps.includes(id))?.id ?? null;
 
 /** Shown in the top bar next to the studios, like a store's front window. */
-export const FEATURED = [{ id: "music-video", tag: "featured" }, { id: "recast", tag: "new" }, { id: "speak", tag: null }];
+export const FEATURED = [{ id: "openslop-studio", tag: "new" }, { id: "music-video", tag: "featured" }, { id: "recast", tag: "new" }, { id: "speak", tag: null }];
 
 /** The open models behind the apps, for the top bar's menus. */
 export const MODELS = [
@@ -133,6 +133,7 @@ export function rememberApp(app) {
 }
 
 const TAGLINES = {
+  "openslop-studio": ["AI filmmaking and storyboarding studio", "Estudio de cine y storyboard con IA", "Студия искусственного интеллекта для кинопроизводства и раскадровки"],
   "z-image": ["Words to picture in seconds", "De palabras a imagen en segundos", "Из слов в картинку за секунды"],
   "cinema-studio": ["Shoot it on any camera", "Fílmalo con cualquier cámara", "Снимайте на любую камеру"],
   "cinema-video": ["The same film look, now moving", "El mismo look de cine, ahora en movimiento", "Тот же кинообраз, теперь в движении"],

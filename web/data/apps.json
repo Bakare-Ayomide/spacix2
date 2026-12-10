@@ -42,6 +42,47 @@
       "notes": "Full multi-step music video production studio with reusable elements integration."
     },
     {
+      "id": "openslop-studio",
+      "name": "OpenSlop Studio",
+      "section": "video",
+      "summary": "AI-powered filmmaking, storyboarding, screenplay workspace and video production studio with scene/shot sequencing and generation dependency graph.",
+      "status": "ready",
+      "pack": "openslop",
+      "runnable": true,
+      "availability": {
+        "supported": true,
+        "available": true,
+        "capability": "video-generation",
+        "modelName": "OpenSlop AI Director (MySQL + Runware)",
+        "reason": null
+      },
+      "available_models": [
+        {
+          "id": "minimax:h3@highspeed",
+          "name": "MiniMax H3 Video (Runware)",
+          "category": "video"
+        },
+        {
+          "id": "lightricks:ltx@2.5-pro",
+          "name": "LTX-2.5 Pro (Runware)",
+          "category": "video"
+        }
+      ],
+      "inputs": [],
+      "presets": [],
+      "outputs": [
+        {
+          "type": "video",
+          "label": "OpenSlop Production"
+        }
+      ],
+      "models": [],
+      "credits": [
+        "OpenSlop Studio Pipeline"
+      ],
+      "notes": "Full AI filmmaking, storyboard canvas, screenplay workspace and shot sequencing suite."
+    },
+    {
       "id": "figure-3d",
       "name": "3D Figure",
       "section": "image",
