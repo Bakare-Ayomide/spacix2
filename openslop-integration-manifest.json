@@ -1,0 +1,29 @@
+{
+  "sourceRepository": "https://github.com/openslop/openslop",
+  "targetProject": "SPACIX",
+  "timestamp": "2026-12-10T16:40:54.726Z",
+  "integratedModules": [
+    {
+      "name": "StoryboardCanvas",
+      "path": "web/js/workspace.js",
+      "status": "Integrated",
+      "databaseTable": "storyboard_shots"
+    },
+    {
+      "name": "ShotCard",
+      "path": "web/js/workspace.js",
+      "status": "Integrated",
+      "databaseTable": "storyboard_shots"
+    },
+    {
+      "name": "DependencyGraph",
+      "path": "php-api/api/runs.php",
+      "status": "Adapted",
+      "databaseTable": "runs"
+    }
+  ],
+  "migrations": [
+    "migrations/009_openslop_storyboard.sql"
+  ],
+  "unresolvedIssues": []
+}
