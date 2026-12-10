@@ -1,5 +1,13 @@
 node_modules/
 out/
+dist/
+build/
 .env
 .env.local
-
+.aistudio/
+production/
+*.mp4
+*.mov
+*.avi
+*.mp3
+*.wav
