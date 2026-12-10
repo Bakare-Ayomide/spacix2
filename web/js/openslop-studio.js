@@ -36,7 +36,7 @@ function saveLocalShots(projectId, shots) {
 }
 
 export function openSlopStudio(app) {
-  let activeTab = "dashboard"; // dashboard, screenplay, storyboard, timeline, graph, export, settings
+  let activeTab = "dashboard"; // dashboard, screenplay, storyboard, timeline, graph, export
   let currentProject = null;
   let projects = getLocalProjects();
   let shots = [];
@@ -92,7 +92,6 @@ export function openSlopStudio(app) {
       projects.unshift(newProj);
       saveLocalProjects(projects);
 
-      // Initialize default sample shots if script has scenes
       const initialShots = [
         {
           id: `os_shot_${Math.random().toString(36).substring(2, 9)}`,
@@ -139,7 +138,6 @@ export function openSlopStudio(app) {
     toast(`OpenSlop AI Director rendering Scene ${shot.scene_number} Shot ${shot.shot_number}...`);
     
     try {
-      // Call external generation API if available, or simulate professional render
       const res = await fetch("./api/generate.php", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -329,14 +327,12 @@ export function openSlopStudio(app) {
           style: { backgroundColor: "#7c3aed", color: "#fff", border: "none", padding: "8px 16px", borderRadius: "8px", fontWeight: "600", fontSize: "13px", cursor: "pointer" },
           onclick: async () => {
             currentProject.script_content = script;
-            // Update project in local storage
             const idx = projects.findIndex(p => p.id === currentProject.id);
             if (idx >= 0) {
               projects[idx] = currentProject;
               saveLocalProjects(projects);
             }
 
-            // Parse lines into shots
             const lines = script.split("\n");
             let sceneNum = 1;
             let shotNum = 1;
@@ -530,7 +526,7 @@ export function openSlopStudio(app) {
       el("div", { style: { backgroundColor: "#141824", border: "1px solid #1e2433", borderRadius: "12px", padding: "24px", display: "flex", flexDirection: "column", gap: "16px" } },
         el("div", { style: { display: "flex", justifyContent: "space-between", color: "#cbd5e1" } },
           el("span", {}, "Project Title:"),
-          el("b", { style: { color: "#f8fafc" } }, currentProject.title)
+          el("b", { style: { color: "#f8fafc" } }, currentProject ? currentProject.title : "Untitled")
         ),
         el("div", { style: { display: "flex", justifyContent: "space-between", color: "#cbd5e1" } },
           el("span", {}, "Total Shots:"),
@@ -545,7 +541,7 @@ export function openSlopStudio(app) {
             style: { backgroundColor: "#2563eb", color: "#fff", border: "none", padding: "10px 20px", borderRadius: "8px", fontWeight: "600", cursor: "pointer" },
             onclick: () => {
               const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify({ project: currentProject, shots }, null, 2));
-              const dlAnchor = el("a", { href: dataStr, download: `${currentProject.title.toLowerCase().replace(/\s+/g, '_')}_openslop_export.json` });
+              const dlAnchor = el("a", { href: dataStr, download: `${(currentProject?.title || 'film').toLowerCase().replace(/\s+/g, '_')}_openslop_export.json` });
               dlAnchor.click();
               toast("Production package exported as JSON!");
             }
@@ -561,6 +557,9 @@ export function openSlopStudio(app) {
     );
     container.append(content);
   }
+
+  // Initial render on mount!
+  render();
 
   return { node: container, app };
 }
