@@ -76,7 +76,7 @@ export function topbar({ onLang }) {
     popover(menuBtn, el("div", {}, ...rows.map(([label, hash, ic]) => el("a", { class: "opt", href: hash, onclick: closePopover }, icon(ic), label))));
   };
 
-  const brandName = "SPACIX";
+  const brandName = "FLONTMIE";
   const authBtn = el("a", { class: "btn ghost small", href: user ? "#/profile" : "#/auth" }, icon("user"), user ? (user.name || "Account") : "Sign In");
 
   window.addEventListener('auth-change', () => {
@@ -92,7 +92,7 @@ export function topbar({ onLang }) {
   const bar = el("header", { class: "topbar" },
     menuBtn,
     el("a", { class: "logo", href: "#/", "aria-label": brandName },
-      el("img", { src: "https://spacix.ticketplaster.com/brand/logo.png", alt: brandName, style: { height: "26px", width: "auto", objectFit: "contain" } })
+      el("img", { src: "https://flontmie.ticketplaster.com/brand/logo.png", alt: brandName, style: { height: "26px", width: "auto", objectFit: "contain" } })
     ),
     nav,
     el("div", { class: "nav-right" }, authBtn, langBtn, el("a", { class: "btn lime small cta", href: "#/image" }, icon("spark"), t("nav.create"))));

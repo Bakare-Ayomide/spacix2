@@ -7,7 +7,7 @@ export function authView() {
   const card = el("div", { class: "auth-card", style: { width: "100%", maxWidth: "440px", background: "#111114", border: "1px solid #222227", borderRadius: "22px", padding: "36px 32px", boxShadow: "0 24px 80px rgba(0,0,0,0.7)" } });
   
   const logoWrap = el("div", { class: "logo-wrap", style: { display: "flex", justifyContent: "center", marginBottom: "28px" } },
-    el("img", { src: "https://spacix.ticketplaster.com/brand/logo.png", alt: "SPACIX", style: { height: "34px", width: "auto", objectFit: "contain" } })
+    el("img", { src: "https://flontmie.ticketplaster.com/brand/logo.png", alt: "FLONTMIE", style: { height: "34px", width: "auto", objectFit: "contain" } })
   );
 
   let mode = "signin"; // 'signin', 'register', 'recover'

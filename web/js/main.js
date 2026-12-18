@@ -54,7 +54,7 @@ function render({ keepScroll = false } = {}) {
   bar?.update(view.active);
   if (!keepScroll) window.scrollTo(0, 0);
   const app = view.app;
-  document.title = app ? `${app.name} · SPACIX` : "SPACIX";
+  document.title = app ? `${app.name} · FLONTMIE` : "FLONTMIE";
 }
 
 function buildBar() {

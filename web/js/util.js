@@ -240,8 +240,8 @@ export function icon(name) {
 export function logoMark() {
   return el("img", {
     class: "mark",
-    src: "https://spacix.ticketplaster.com/brand/logo.png",
-    alt: "SPACIX",
+    src: "https://flontmie.ticketplaster.com/brand/logo.png",
+    alt: "FLONTMIE",
     decoding: "async",
   });
 }
