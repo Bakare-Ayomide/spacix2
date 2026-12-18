@@ -34,8 +34,8 @@ function getDB(): ?PDO {
         ? [$cfg['db_host'], 'localhost', '127.0.0.1']
         : ['localhost', '127.0.0.1', '102.203.116.13'];
     $port = $cfg['db_port'] ?? '3306';
-    $db   = $cfg['db_name'] ?? 'aixdqvdz_spacix';
-    $user = $cfg['db_user'] ?? 'aixdqvdz_spacix';
+    $db   = $cfg['db_name'] ?? 'aixdqvdz_flontmie';
+    $user = $cfg['db_user'] ?? 'aixdqvdz_flontmie';
     $pass = $cfg['db_pass'] ?? '@f33rinimi';
 
     foreach (array_unique($hosts) as $host) {
@@ -321,9 +321,9 @@ function getPublicOriginUrl(): string {
         || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')
         ? 'https'
         : 'http';
-    $host = trim((string)($_SERVER['HTTP_HOST'] ?? 'spacix.ticketplaster.com'));
+    $host = trim((string)($_SERVER['HTTP_HOST'] ?? 'flontmie.ticketplaster.com'));
     if ($host === '' || strpos($host, '127.0.0.1') !== false || strpos($host, 'localhost') !== false) {
-        return 'https://spacix.ticketplaster.com';
+        return 'https://flontmie.ticketplaster.com';
     }
     return $proto . '://' . $host;
 }

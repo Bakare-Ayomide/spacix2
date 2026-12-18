@@ -12,7 +12,7 @@ import crypto from 'node:crypto';
 dotenv.config();
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const REMOTE_API_ORIGIN = process.env.SPACIX_REMOTE_API || 'https://spacix.ticketplaster.com';
+const REMOTE_API_ORIGIN = process.env.FLONTMIE_REMOTE_API || process.env.SPACIX_REMOTE_API || 'https://flontmie.ticketplaster.com';
 
 async function startServer() {
   const app = express();
@@ -27,9 +27,9 @@ async function startServer() {
   const pool = mysql.createPool({
     host: process.env.DB_HOST || '102.203.116.13',
     port: Number(process.env.DB_PORT) || 3306,
-    user: process.env.DB_USER || 'aixdqvdz_spacix',
+    user: process.env.DB_USER || 'aixdqvdz_flontmie',
     password: process.env.DB_PASSWORD || '@f33rinimi',
-    database: process.env.DB_NAME || 'aixdqvdz_spacix',
+    database: process.env.DB_NAME || 'aixdqvdz_flontmie',
     waitForConnections: true,
     connectionLimit: 10,
     queueLimit: 0,
@@ -41,9 +41,9 @@ async function startServer() {
   try {
     await pool.query('SELECT 1');
     directMysqlAvailable = true;
-    console.log('[SPACIX Server] Direct MySQL connection established.');
+    console.log('[FLONTMIE Server] Direct MySQL connection established.');
   } catch (err: any) {
-    console.log(`[SPACIX Server] Direct MySQL unreachable (${err.code || err.message}); routing /api/* to ${REMOTE_API_ORIGIN}/api/*`);
+    console.log(`[FLONTMIE Server] Direct MySQL unreachable (${err.code || err.message}); routing /api/* to ${REMOTE_API_ORIGIN}/api/*`);
   }
 
   // Transparent proxy when direct port 3306 is blocked (e.g. Cloud Run sandbox)
@@ -209,14 +209,14 @@ async function startServer() {
         const { prompt, model = 'gemini-2.5-flash', type = 'image' } = req.body;
         const apiKey = process.env.GEMINI_API_KEY || process.env.API_KEY;
         if (!apiKey) {
-          return res.json({ success: true, result_url: 'https://spacix.ticketplaster.com/brand/logo.png', prompt, model });
+          return res.json({ success: true, result_url: 'https://flontmie.ticketplaster.com/brand/logo.png', prompt, model });
         }
         const ai = new GoogleGenAI({ apiKey });
         if (type === 'text') {
           const response = await ai.models.generateContent({ model, contents: prompt });
           return res.json({ success: true, text: response.text });
         }
-        res.json({ success: true, result_url: 'https://spacix.ticketplaster.com/brand/logo.png', prompt, model });
+        res.json({ success: true, result_url: 'https://flontmie.ticketplaster.com/brand/logo.png', prompt, model });
       } catch (err: any) {
         res.status(500).json({ error: err.message });
       }
@@ -239,7 +239,7 @@ async function startServer() {
 
   const port = Number(process.env.PORT) || 3000;
   app.listen(port, '0.0.0.0', () => {
-    console.log(`SPACIX server running on http://0.0.0.0:${port}`);
+    console.log(`FLONTMIE server running on http://0.0.0.0:${port}`);
   });
 }
 
