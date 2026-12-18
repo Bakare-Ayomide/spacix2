@@ -31,6 +31,7 @@ function localPath(relative: string): string {
 
 function collectFiles(directory: string): string[] {
   return fs.readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
+    if (entry.name === "examples" || entry.name === "all-project-media") return [];
     const full = path.join(directory, entry.name);
 
     if (entry.isSymbolicLink()) return [];
@@ -154,7 +155,8 @@ async function migrateDatabase() {
 
 async function deployFiles() {
   const mappings = JSON.parse(required("DEPLOY_MAP")) as Record<string, string>;
-  const remoteRoot = required("FTP_REMOTE_ROOT").replace(/\/+$/, "");
+  const rawRoot = required("FTP_REMOTE_ROOT").replace(/\/+$/, "");
+  const remoteRoot = (rawRoot === "." || rawRoot === "") ? "" : rawRoot;
 
   const ftp = new Client(30000);
 
@@ -190,15 +192,15 @@ async function deployFiles() {
           ? path.relative(source, file).split(path.sep).join("/")
           : path.basename(file);
 
-        const remoteRelative = [
-          destinationFolder.replace(/^\/+|\/+$/g, ""),
-          relative
-        ].filter(Boolean).join("/");
+        const destClean = destinationFolder.replace(/^\/+|\/+$/g, "");
+        const remoteRelative = destClean === "" ? relative : [destClean, relative].join("/");
 
-        const remoteFile = posix.join(remoteRoot, remoteRelative);
+        const remoteFile = remoteRoot === "" ? remoteRelative : posix.join(remoteRoot, remoteRelative);
         const remoteDirectory = posix.dirname(remoteFile);
 
-        await ftp.ensureDir(remoteDirectory);
+        if (remoteDirectory && remoteDirectory !== "." && remoteDirectory !== "/") {
+          await ftp.ensureDir(remoteDirectory);
+        }
         await ftp.uploadFrom(file, posix.basename(remoteFile));
 
         log(`Uploaded: ${remoteRelative}`);
