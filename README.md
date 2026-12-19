@@ -1,6 +1,6 @@
-# SPACIX AI Creative Studio
+# FLONTMIE AI Creative Studio
 
-SPACIX is a state-of-the-art cloud AI creative studio platform providing multi-provider generation capabilities for image, video, and audio production workflows, including advanced editing tools, the standalone Music Video Studio, and Global Reusable Elements management.
+FLONTMIE is a state-of-the-art cloud AI creative studio platform providing multi-provider generation capabilities for image, video, and audio production workflows, including advanced editing tools, the standalone Music Video Studio, and Global Reusable Elements management.
 
 ---
 
@@ -57,4 +57,4 @@ npm test
 ---
 
 ## License
-SPACIX is proprietary and closed-source software. All rights reserved. See the [LICENSE](./LICENSE) file for details.
+FLONTMIE is proprietary and closed-source software. All rights reserved. See the [LICENSE](./LICENSE) file for details.

@@ -163,5 +163,5 @@ export function waveform(url) {
 /** File name for a download link. */
 export function downloadName(item, url) {
   const ext = extOf(url) || (item.type === "video" ? "mp4" : item.type === "audio" ? "mp3" : "png");
-  return `spacix-${item.app}-${item.kind === "history" ? item.id : "example"}.${ext}`;
+  return `flontmie-${item.app}-${item.kind === "history" ? item.id : "example"}.${ext}`;
 }

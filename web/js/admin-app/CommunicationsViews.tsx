@@ -192,7 +192,7 @@ export function NotificationsView({ onNotify }: { onNotify: (msg: string, isErro
             </div>
             <div>
               <label className="block text-[#9898a3] mb-1">From Address</label>
-              <input type="email" value={smtp.email_from_address} onChange={(e) => setSmtp({ ...smtp, email_from_address: e.target.value })} placeholder="noreply@spacix.ticketplaster.com" className="w-full h-9 px-3 rounded-lg bg-[#17171c] border border-[#282832]" />
+              <input type="email" value={smtp.email_from_address} onChange={(e) => setSmtp({ ...smtp, email_from_address: e.target.value })} placeholder="noreply@flontmie.ticketplaster.com" className="w-full h-9 px-3 rounded-lg bg-[#17171c] border border-[#282832]" />
             </div>
             <div>
               <label className="block text-[#9898a3] mb-1">
@@ -371,7 +371,7 @@ export function SupportView({ onNotify }: { onNotify: (msg: string, isError?: bo
                 >
                   <div className="flex justify-between text-[11px] text-[#8f8f9b] mb-1">
                     <span className="font-semibold text-white">
-                      {m.is_internal_note ? 'Internal Staff Note' : m.sender_role === 'admin' ? 'SPACIX Support' : 'User'}
+                      {m.is_internal_note ? 'Internal Staff Note' : m.sender_role === 'admin' ? 'FLONTMIE Support' : 'User'}
                     </span>
                     <span className="tabular-nums">{fmtDateTime(m.created_at)}</span>
                   </div>

@@ -207,7 +207,7 @@ export function AdminApp() {
 
   if (authChecking) {
     return (
-      <div className="spacix-admin min-h-[calc(100vh-var(--top))] flex items-center justify-center p-6">
+      <div className="flontmie-admin min-h-[calc(100vh-var(--top))] flex items-center justify-center p-6">
         <div className="text-center space-y-2">
           <div className="w-7 h-7 border-2 border-[#2a2a33] border-t-[#38bdf8] rounded-full animate-spin mx-auto" />
           <div className="text-xs text-[#8f8f9b]">Verifying Admin RBAC Session...</div>
@@ -218,11 +218,11 @@ export function AdminApp() {
 
   if (!sessionUser) {
     return (
-      <div className="spacix-admin min-h-[calc(100vh-var(--top))] flex items-center justify-center p-4">
+      <div className="flontmie-admin min-h-[calc(100vh-var(--top))] flex items-center justify-center p-4">
         <div className="w-full max-w-md bg-[#111114] border border-[#26262f] rounded-2xl p-6 sm:p-8 shadow-2xl space-y-5">
           <div className="space-y-1">
             <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#38bdf8]">
-              <Shield className="w-4 h-4" /> SPACIX Control Plane
+              <Shield className="w-4 h-4" /> FLONTMIE Control Plane
             </div>
             <h1 className="text-2xl font-bold text-white tracking-tight">Admin Console Sign In</h1>
             <p className="text-xs text-[#8f8f9b]">
@@ -348,7 +348,7 @@ export function AdminApp() {
   );
 
   return (
-    <div className="spacix-admin min-h-[calc(100vh-var(--top))] flex flex-col bg-[#09090b] text-[#f4f4f5]">
+    <div className="flontmie-admin min-h-[calc(100vh-var(--top))] flex flex-col bg-[#09090b] text-[#f4f4f5]">
       {/* Sticky Sub-Header */}
       <header className="sticky top-[var(--top)] z-30 h-13 px-4 border-b border-[#202026] bg-[#0c0c0f]/95 backdrop-blur flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
@@ -360,7 +360,7 @@ export function AdminApp() {
           >
             {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
           </button>
-          <span className="text-xs font-semibold text-[#38bdf8] hidden sm:inline">SPACIX ADMIN</span>
+          <span className="text-xs font-semibold text-[#38bdf8] hidden sm:inline">FLONTMIE ADMIN</span>
           <span className="text-[#4a4a55] hidden sm:inline">/</span>
           <span className="text-sm font-semibold text-white truncate">{activeNav?.label}</span>
         </div>

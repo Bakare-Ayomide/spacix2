@@ -1,4 +1,4 @@
-// SPACIX Admin Console Mount Bridge (lazy-loads React/TSX Enterprise Admin Console)
+// FLONTMIE Admin Console Mount Bridge (lazy-loads React/TSX Enterprise Admin Console)
 import { el } from "./util.js";
 
 export function adminView() {

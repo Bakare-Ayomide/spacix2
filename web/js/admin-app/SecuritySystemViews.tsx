@@ -289,7 +289,7 @@ export function SystemView({ onNotify }: { onNotify: (msg: string, isError?: boo
   const exportBackup = async () => {
     try {
       const dump = await apiRequest('/api/admin/system.php?action=export_backup');
-      downloadJson(`spacix-db-backup-${new Date().toISOString().slice(0, 10)}.json`, dump);
+      downloadJson(`flontmie-db-backup-${new Date().toISOString().slice(0, 10)}.json`, dump);
       onNotify('Sanitized database backup downloaded');
     } catch (err: any) {
       onNotify(err?.message || 'Backup export failed', true);

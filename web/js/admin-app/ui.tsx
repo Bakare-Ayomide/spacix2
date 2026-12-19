@@ -152,7 +152,7 @@ export function AdminDialog({
         <Dialog.Overlay className="fixed inset-0 z-[120] bg-black/75 backdrop-blur-xs" />
         <Dialog.Content
           className={cn(
-            'spacix-admin fixed left-1/2 top-1/2 z-[130] w-[calc(100vw-24px)] -translate-x-1/2 -translate-y-1/2 rounded-xl bg-[#121216] border border-[#2a2a33] p-5 shadow-2xl max-h-[90vh] overflow-y-auto',
+            'flontmie-admin fixed left-1/2 top-1/2 z-[130] w-[calc(100vw-24px)] -translate-x-1/2 -translate-y-1/2 rounded-xl bg-[#121216] border border-[#2a2a33] p-5 shadow-2xl max-h-[90vh] overflow-y-auto',
             maxWidth
           )}
         >

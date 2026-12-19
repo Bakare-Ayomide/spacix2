@@ -8,7 +8,7 @@ function copyStaticWebDirs() {
     closeBundle() {
       const webDir = resolve(import.meta.dirname, "web");
       const outDir = resolve(import.meta.dirname, "dist");
-      for (const dir of ["data", "examples", "fonts"]) {
+      for (const dir of ["data", "examples", "fonts", "brand"]) {
         const src = resolve(webDir, dir);
         const dest = resolve(outDir, dir);
         if (existsSync(src)) {

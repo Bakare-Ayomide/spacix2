@@ -67,7 +67,7 @@ export function StudioFeaturesView({ onNotify }: { onNotify: (msg: string, isErr
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold tracking-tight text-white">Studio & Feature Management</h1>
-          <p className="text-xs text-[#8f8f9b] mt-0.5">Control SPACIX creative modules, plan gates, rate limits, and default models</p>
+          <p className="text-xs text-[#8f8f9b] mt-0.5">Control FLONTMIE creative modules, plan gates, rate limits, and default models</p>
         </div>
         <div className="flex gap-2">
           <AdminButton size="sm" variant="secondary" onClick={load}>

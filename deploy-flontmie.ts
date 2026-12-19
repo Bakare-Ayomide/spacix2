@@ -156,7 +156,6 @@ async function migrateDatabase() {
 async function deployFiles() {
   const mappings = JSON.parse(required("DEPLOY_MAP")) as Record<string, string>;
   const rawRoot = required("FTP_REMOTE_ROOT").replace(/\/+$/, "");
-  const remoteRoot = (rawRoot === "." || rawRoot === "") ? "" : rawRoot;
 
   const ftp = new Client(30000);
 
@@ -170,7 +169,13 @@ async function deployFiles() {
       secureOptions: { rejectUnauthorized: false }
     });
 
-    log("Connected to cPanel using explicit FTPS (ignoring self-signed/altname cert mismatch).");
+    log("Connected to cPanel using explicit FTPS.");
+
+    if (rawRoot && rawRoot !== ".") {
+      log(`Navigating to remote document root: ${rawRoot}`);
+      await ftp.ensureDir(rawRoot);
+      await ftp.cd(rawRoot);
+    }
 
     for (const [sourceFolder, destinationFolder] of Object.entries(mappings)) {
       const source = localPath(sourceFolder);
@@ -194,14 +199,12 @@ async function deployFiles() {
 
         const destClean = destinationFolder.replace(/^\/+|\/+$/g, "");
         const remoteRelative = destClean === "" ? relative : [destClean, relative].join("/");
-
-        const remoteFile = remoteRoot === "" ? remoteRelative : posix.join(remoteRoot, remoteRelative);
-        const remoteDirectory = posix.dirname(remoteFile);
+        const remoteDirectory = posix.dirname(remoteRelative);
 
         if (remoteDirectory && remoteDirectory !== "." && remoteDirectory !== "/") {
           await ftp.ensureDir(remoteDirectory);
         }
-        await ftp.uploadFrom(file, posix.basename(remoteFile));
+        await ftp.uploadFrom(file, posix.basename(remoteRelative));
 
         log(`Uploaded: ${remoteRelative}`);
       }

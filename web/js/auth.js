@@ -1,4 +1,4 @@
-// SPACIX Authentication View (Sign In, Register, Password Recovery) matching reference UI design
+// FLONTMIE Authentication View (Sign In, Register, Password Recovery) matching reference UI design
 import { el, icon, toast, apiHeaders, getGuestId } from "./util.js";
 import { t } from "./i18n.js";
 
@@ -7,7 +7,7 @@ export function authView() {
   const card = el("div", { class: "auth-card", style: { width: "100%", maxWidth: "440px", background: "#111114", border: "1px solid #222227", borderRadius: "22px", padding: "36px 32px", boxShadow: "0 24px 80px rgba(0,0,0,0.7)" } });
   
   const logoWrap = el("div", { class: "logo-wrap", style: { display: "flex", justifyContent: "center", marginBottom: "28px" } },
-    el("img", { src: "https://flontmie.ticketplaster.com/brand/logo.png", alt: "FLONTMIE", style: { height: "34px", width: "auto", objectFit: "contain" } })
+    el("img", { src: "./brand/logo.png", alt: "FLONTMIE", style: { height: "34px", width: "auto", objectFit: "contain" } })
   );
 
   let mode = "signin"; // 'signin', 'register', 'recover'
@@ -50,8 +50,8 @@ export function authView() {
           });
           const data = await res.json();
           if (data.success) {
-            localStorage.setItem('spacix_token', data.token);
-            localStorage.setItem('spacix_user', JSON.stringify(data.user));
+            localStorage.setItem('flontmie_token', data.token);
+            localStorage.setItem('flontmie_user', JSON.stringify(data.user));
             window.dispatchEvent(new Event('auth-change'));
             toast(`Welcome back, ${data.user.name}!`);
             location.hash = '#/';
@@ -130,8 +130,8 @@ export function authView() {
           });
           const data = await res.json();
           if (data.success) {
-            localStorage.setItem('spacix_token', data.token);
-            localStorage.setItem('spacix_user', JSON.stringify(data.user));
+            localStorage.setItem('flontmie_token', data.token);
+            localStorage.setItem('flontmie_user', JSON.stringify(data.user));
             window.dispatchEvent(new Event('auth-change'));
             toast('Account created successfully!');
             location.hash = '#/';

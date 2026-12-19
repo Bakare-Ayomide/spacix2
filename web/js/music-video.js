@@ -676,7 +676,7 @@ export function musicVideoStudio(app) {
           el("h3", { style: { color: "var(--ok)", marginBottom: "8px", fontSize: "16px" } }, "Music Video Rendered Successfully!"),
           el("video", { src: state.exportUrl, controls: true, style: { width: "100%", maxHeight: "280px", borderRadius: "10px", margin: "12px 0" } }),
           el("div", { style: { display: "flex", justifyContent: "center", gap: "10px", marginTop: "12px", flexWrap: "wrap" } },
-            el("a", { class: "btn lime small", href: state.exportUrl, download: "spacix-music-video.mp4" }, icon("download"), "Download Video"),
+            el("a", { class: "btn lime small", href: state.exportUrl, download: "flontmie-music-video.mp4" }, icon("download"), "Download Video"),
             el("button", {
               class: "btn ghost small", type: "button",
               onclick: async () => {

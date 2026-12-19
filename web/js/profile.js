@@ -3,8 +3,8 @@ import { el, icon, toast } from "./util.js";
 import { t } from "./i18n.js";
 
 export function profileView() {
-  const userJson = localStorage.getItem('spacix_user');
-  const user = userJson ? JSON.parse(userJson) : { name: 'Creator', email: 'creator@spacix.ai', role: 'Creator', credits: 1000 };
+  const userJson = localStorage.getItem('flontmie_user');
+  const user = userJson ? JSON.parse(userJson) : { name: 'Creator', email: 'creator@flontmie.ai', role: 'Creator', credits: 1000 };
 
   const container = el("div", { class: "view page", style: { maxWidth: "1200px", margin: "0 auto", paddingBottom: "80px" } });
   
@@ -14,8 +14,8 @@ export function profileView() {
       el("p", { class: "dim" }, "Manage your personal details, subscriptions, billing, security, and creations.")
     ),
     el("button", { class: "btn ghost", onclick: () => {
-      localStorage.removeItem('spacix_token');
-      localStorage.removeItem('spacix_user');
+      localStorage.removeItem('flontmie_token');
+      localStorage.removeItem('flontmie_user');
       toast("Signed out successfully");
       location.hash = "#/auth";
     }}, icon("user"), "Sign Out")
@@ -64,7 +64,7 @@ function renderSectionBody(id, user) {
       el("div", { style: { display: "grid", gap: "6px" } }, el("label", {}, "Username"), el("input", { type: "text", name: "username", value: user.email?.split('@')[0] || "creator", style: { height: "40px", padding: "0 12px", background: "var(--bg)", border: "1px solid var(--line-2)", borderRadius: "8px", color: "var(--ink)" } })),
       el("div", { style: { display: "grid", gap: "6px" } }, el("label", {}, "Email Address"), el("input", { type: "email", name: "email", value: user.email || "", style: { height: "40px", padding: "0 12px", background: "var(--bg)", border: "1px solid var(--line-2)", borderRadius: "8px", color: "var(--ink)" } })),
       el("div", { style: { display: "grid", gap: "6px" } }, el("label", {}, "Phone Number"), el("input", { type: "tel", name: "phone", placeholder: "+1 (555) 019-2834", style: { height: "40px", padding: "0 12px", background: "var(--bg)", border: "1px solid var(--line-2)", borderRadius: "8px", color: "var(--ink)" } })),
-      el("div", { style: { display: "grid", gap: "6px" } }, el("label", {}, "Biography"), el("textarea", { rows: "3", placeholder: "Tell the SPACIX community about your creative vision...", style: { padding: "10px 12px", background: "var(--bg)", border: "1px solid var(--line-2)", borderRadius: "8px", color: "var(--ink)", font: "inherit" } })),
+      el("div", { style: { display: "grid", gap: "6px" } }, el("label", {}, "Biography"), el("textarea", { rows: "3", placeholder: "Tell the FLONTMIE community about your creative vision...", style: { padding: "10px 12px", background: "var(--bg)", border: "1px solid var(--line-2)", borderRadius: "8px", color: "var(--ink)", font: "inherit" } })),
       el("button", { type: "submit", class: "btn lime small", style: { width: "fit-content" } }, "Save Personal Info")
     );
     form.onsubmit = (e) => { e.preventDefault(); toast("Personal information updated successfully."); };
@@ -87,7 +87,7 @@ function renderSectionBody(id, user) {
   } else if (id === "subscription") {
     const wrap = el("div", { style: { display: "grid", gap: "12px" } },
       el("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", background: "var(--bg)", padding: "16px", borderRadius: "12px", border: "1px solid var(--line)" } },
-        el("div", {}, el("h4", { style: { margin: "0 0 4px" } }, "SPACIX Creator Studio Plan"), el("p", { class: "dim", style: { margin: 0, fontSize: "13px" } }, "Unlimited standard generations, priority queue, 4K video exports.")),
+        el("div", {}, el("h4", { style: { margin: "0 0 4px" } }, "FLONTMIE Creator Studio Plan"), el("p", { class: "dim", style: { margin: 0, fontSize: "13px" } }, "Unlimited standard generations, priority queue, 4K video exports.")),
         el("span", { class: "tag violet" }, "Active Plan")
       ),
       el("div", { style: { display: "flex", gap: "10px" } },
@@ -109,7 +109,7 @@ function renderSectionBody(id, user) {
     const wrap = el("div", { style: { display: "grid", gap: "12px" } },
       el("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", background: "var(--bg)", padding: "16px", borderRadius: "12px", border: "1px solid var(--line)" } },
         el("div", {}, el("span", { class: "dim", style: { fontSize: "12px" } }, "AVAILABLE CREDITS"), el("h2", { class: "display", style: { margin: "4px 0 0", color: "var(--accent)" } }, `${user.credits ?? 1000} XP`)),
-        el("button", { class: "btn lime small", onclick: () => { user.credits = (user.credits || 1000) + 5000; localStorage.setItem('spacix_user', JSON.stringify(user)); toast("Added 5,000 credits successfully!"); } }, "+ Buy 5,000 Credits")
+        el("button", { class: "btn lime small", onclick: () => { user.credits = (user.credits || 1000) + 5000; localStorage.setItem('flontmie_user', JSON.stringify(user)); toast("Added 5,000 credits successfully!"); } }, "+ Buy 5,000 Credits")
       )
     );
     content.append(wrap);

@@ -277,11 +277,11 @@ class Feed {
 
       if (data?.credits_remaining != null) {
         try {
-          const uStr = localStorage.getItem("spacix_user");
+          const uStr = localStorage.getItem("flontmie_user");
           if (uStr) {
             const u = JSON.parse(uStr);
             u.credits = Number(data.credits_remaining);
-            localStorage.setItem("spacix_user", JSON.stringify(u));
+            localStorage.setItem("flontmie_user", JSON.stringify(u));
           }
         } catch {}
       }

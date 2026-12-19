@@ -2,9 +2,9 @@ const API_TIMEOUT_MS = 12000;
 
 export function getAuthToken(): string | null {
   try {
-    const direct = localStorage.getItem('spacix_token');
+    const direct = localStorage.getItem('flontmie_token');
     if (direct && direct !== 'local_token_admin') return direct;
-    const legacy = localStorage.getItem('spacix_admin_auth');
+    const legacy = localStorage.getItem('flontmie_admin_auth');
     if (legacy) {
       const parsed = JSON.parse(legacy);
       if (parsed?.token && parsed.token !== 'admin_token_live' && parsed.token !== 'local_token_admin') {
@@ -18,15 +18,15 @@ export function getAuthToken(): string | null {
 }
 
 export function setAuthSession(token: string, user: unknown) {
-  localStorage.setItem('spacix_token', token);
-  localStorage.setItem('spacix_user', JSON.stringify(user));
+  localStorage.setItem('flontmie_token', token);
+  localStorage.setItem('flontmie_user', JSON.stringify(user));
   window.dispatchEvent(new Event('auth-change'));
 }
 
 export function clearAuthSession() {
-  localStorage.removeItem('spacix_token');
-  localStorage.removeItem('spacix_user');
-  localStorage.removeItem('spacix_admin_auth');
+  localStorage.removeItem('flontmie_token');
+  localStorage.removeItem('flontmie_user');
+  localStorage.removeItem('flontmie_admin_auth');
   window.dispatchEvent(new Event('auth-change'));
 }
 

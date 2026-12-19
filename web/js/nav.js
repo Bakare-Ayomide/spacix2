@@ -15,7 +15,7 @@ export function topbar({ onLang }) {
     user = null;
     isAdmin = false;
     try {
-      const userStr = localStorage.getItem('spacix_user');
+      const userStr = localStorage.getItem('flontmie_user');
       if (userStr) {
         user = JSON.parse(userStr);
         if (user && (STAFF_ROLES.has(user.role) || (Array.isArray(user.permissions) && user.permissions.length > 0))) {
@@ -37,7 +37,7 @@ export function topbar({ onLang }) {
   ];
 
   const links = new Map();
-  const nav = el("nav", { class: "nav-main", "aria-label": "SPACIX" });
+  const nav = el("nav", { class: "nav-main", "aria-label": "FLONTMIE" });
   for (const [key, hash] of baseItems) {
     const a = el("a", { href: hash }, t(`nav.${key}`));
     links.set(key, a);
@@ -92,7 +92,7 @@ export function topbar({ onLang }) {
   const bar = el("header", { class: "topbar" },
     menuBtn,
     el("a", { class: "logo", href: "#/", "aria-label": brandName },
-      el("img", { src: "https://flontmie.ticketplaster.com/brand/logo.png", alt: brandName, style: { height: "26px", width: "auto", objectFit: "contain" } })
+      el("img", { src: "./brand/logo.png", alt: brandName, style: { height: "26px", width: "auto", objectFit: "contain" } })
     ),
     nav,
     el("div", { class: "nav-right" }, authBtn, langBtn, el("a", { class: "btn lime small cta", href: "#/image" }, icon("spark"), t("nav.create"))));

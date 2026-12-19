@@ -119,7 +119,7 @@ export function FinanceView({ onNotify }: { onNotify: (msg: string, isError?: bo
           <AdminButton
             size="sm"
             variant="secondary"
-            onClick={() => downloadCsv(`spacix-transactions-${new Date().toISOString().slice(0, 10)}.csv`, data.transactions || [])}
+            onClick={() => downloadCsv(`flontmie-transactions-${new Date().toISOString().slice(0, 10)}.csv`, data.transactions || [])}
           >
             <Download className="w-3.5 h-3.5" /> Export Report
           </AdminButton>

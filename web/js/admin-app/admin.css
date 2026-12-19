@@ -2,7 +2,7 @@
 @import "tailwindcss/utilities.css";
 @import "maplibre-gl/dist/maplibre-gl.css";
 
-.spacix-admin {
+.flontmie-admin {
   --adm-bg: #09090b;
   --adm-surface: #111114;
   --adm-surface-2: #17171c;
@@ -17,38 +17,38 @@
   background: var(--adm-bg);
 }
 
-.spacix-admin *,
-.spacix-admin *::before,
-.spacix-admin *::after {
+.flontmie-admin *,
+.flontmie-admin *::before,
+.flontmie-admin *::after {
   box-sizing: border-box;
   border-color: var(--adm-border);
 }
 
-.spacix-admin .font-display {
+.flontmie-admin .font-display {
   font-family: "Archivo Variable", "Archivo", "Inter Variable", sans-serif;
 }
 
-.spacix-admin .tabular-nums {
+.flontmie-admin .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-.spacix-admin input,
-.spacix-admin textarea,
-.spacix-admin select {
+.flontmie-admin input,
+.flontmie-admin textarea,
+.flontmie-admin select {
   font: inherit;
   color: var(--adm-ink);
 }
 
-.spacix-admin button {
+.flontmie-admin button {
   font: inherit;
 }
 
-.spacix-admin .maplibregl-canvas {
+.flontmie-admin .maplibregl-canvas {
   outline: none;
 }
 
-.spacix-admin .maplibregl-ctrl-bottom-right,
-.spacix-admin .maplibregl-ctrl-bottom-left {
+.flontmie-admin .maplibregl-ctrl-bottom-right,
+.flontmie-admin .maplibregl-ctrl-bottom-left {
   font-size: 10px;
   opacity: 0.7;
 }

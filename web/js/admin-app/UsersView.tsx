@@ -334,7 +334,7 @@ export function UsersView({ onNotify }: { onNotify: (msg: string, isError?: bool
             variant="secondary"
             onClick={() =>
               downloadCsv(
-                `spacix-users-${new Date().toISOString().slice(0, 10)}.csv`,
+                `flontmie-users-${new Date().toISOString().slice(0, 10)}.csv`,
                 items.map((u) => ({
                   id: u.id,
                   name: u.name,

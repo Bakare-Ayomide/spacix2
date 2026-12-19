@@ -19,13 +19,13 @@ export const store = {
 
 export function getGuestId() {
   try {
-    let gid = localStorage.getItem("spacix_guest_id");
+    let gid = localStorage.getItem("flontmie_guest_id");
     if (!gid || !/^guest_[a-zA-Z0-9_-]{8,64}$/.test(gid)) {
       const rand = typeof crypto !== "undefined" && crypto.randomUUID
         ? crypto.randomUUID().replace(/-/g, "").slice(0, 16)
         : Math.random().toString(36).slice(2) + Date.now().toString(36);
       gid = `guest_${rand}`;
-      localStorage.setItem("spacix_guest_id", gid);
+      localStorage.setItem("flontmie_guest_id", gid);
     }
     return gid;
   } catch {
@@ -36,7 +36,7 @@ export function getGuestId() {
 export function apiHeaders(extra = {}) {
   const headers = { ...extra };
   try {
-    const token = localStorage.getItem("spacix_token");
+    const token = localStorage.getItem("flontmie_token");
     if (token) headers["Authorization"] = `Bearer ${token}`;
   } catch {}
   headers["X-Guest-Id"] = getGuestId();
@@ -240,7 +240,7 @@ export function icon(name) {
 export function logoMark() {
   return el("img", {
     class: "mark",
-    src: "https://flontmie.ticketplaster.com/brand/logo.png",
+    src: "./brand/logo.png",
     alt: "FLONTMIE",
     decoding: "async",
   });
