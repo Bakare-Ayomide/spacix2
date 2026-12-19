@@ -10,7 +10,7 @@ function ensureDir(dir: string) {
 }
 
 function main() {
-  console.log("Integrating user-attached official logo and favicon...");
+  console.log("Integrating user-attached official logo, favicon, and root migratesql.php...");
 
   const brandDirs = [
     path.resolve(ROOT, "web/brand"),
@@ -32,6 +32,17 @@ function main() {
     console.log("Successfully copied attached logo to web/brand, public/brand, and dist/brand.");
   } else {
     console.error("ERROR: Attached logo not found at:", attachedLogoPath);
+  }
+
+  // Copy migratesql.php to web/ so it's included in dist/ and deployed to root
+  const migrateSrc = path.resolve(ROOT, "php-api/migratesql.php");
+  const migrateDestWeb = path.resolve(ROOT, "web/migratesql.php");
+  const migrateDestDist = path.resolve(ROOT, "dist/migratesql.php");
+  if (fs.existsSync(migrateSrc)) {
+    fs.copyFileSync(migrateSrc, migrateDestWeb);
+    ensureDir(path.resolve(ROOT, "dist"));
+    fs.copyFileSync(migrateSrc, migrateDestDist);
+    console.log("Copied migratesql.php to web/ and dist/ for root deployment.");
   }
 
   // Ensure all example subdirectories have sample images/thumbnails

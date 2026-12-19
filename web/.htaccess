@@ -35,6 +35,7 @@ RewriteRule ^api/admin/notifications/?$ php-api/api/admin/notifications.php [QSA
 RewriteRule ^api/admin/support/?$ php-api/api/admin/support.php [QSA,L]
 RewriteRule ^api/admin/security/?$ php-api/api/admin/security.php [QSA,L]
 RewriteRule ^api/admin/system/?$ php-api/api/admin/system.php [QSA,L]
+RewriteRule ^api/admin/frontend-assets/?$ php-api/api/admin/frontend-assets.php [QSA,L]
 
 # SPA fallback to index.html
 RewriteRule ^ index.html [L]

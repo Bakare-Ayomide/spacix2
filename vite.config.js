@@ -15,6 +15,11 @@ function copyStaticWebDirs() {
           cpSync(src, dest, { recursive: true });
         }
       }
+      const migrateSrc = resolve(import.meta.dirname, "php-api/migratesql.php");
+      const migrateDest = resolve(outDir, "migratesql.php");
+      if (existsSync(migrateSrc)) {
+        cpSync(migrateSrc, migrateDest);
+      }
     },
   };
 }

@@ -33,11 +33,8 @@ function collectFiles(directory: string): string[] {
   return fs.readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
     if (entry.name === "examples" || entry.name === "all-project-media") return [];
     const full = path.join(directory, entry.name);
-
     if (entry.isSymbolicLink()) return [];
-
     if (entry.isDirectory()) return collectFiles(full);
-
     return entry.isFile() ? [full] : [];
   });
 }
@@ -178,6 +175,7 @@ async function deployFiles() {
     }
 
     for (const [sourceFolder, destinationFolder] of Object.entries(mappings)) {
+      await ftp.cd("/");
       const source = localPath(sourceFolder);
 
       if (!fs.existsSync(source)) {
@@ -193,6 +191,7 @@ async function deployFiles() {
       }
 
       for (const file of files) {
+        await ftp.cd("/");
         const relative = fs.statSync(source).isDirectory()
           ? path.relative(source, file).split(path.sep).join("/")
           : path.basename(file);
@@ -211,6 +210,9 @@ async function deployFiles() {
     }
 
     log("Production file upload completed.");
+    await ftp.cd("/");
+    const items = await ftp.list("/");
+    log(`Verified remote root contents (${items.length} items): ${items.map(i => i.name).join(", ")}`);
   } finally {
     ftp.close();
   }

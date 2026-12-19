@@ -10,7 +10,8 @@ export type AdminModuleId =
   | 'notifications'
   | 'support'
   | 'security'
-  | 'system';
+  | 'system'
+  | 'assets';
 
 export interface AdminUserSession {
   id: string;

@@ -9,6 +9,7 @@ import {
   Database,
   Film,
   Flag,
+  Image,
   Layers,
   LifeBuoy,
   LogOut,
@@ -30,6 +31,7 @@ import { StudioFeaturesView } from './StudioFeaturesView';
 import { ModerationView } from './ModerationView';
 import { NotificationsView, SupportView } from './CommunicationsViews';
 import { SecurityView, SystemView } from './SecuritySystemViews';
+import { FrontendAssetsView } from './FrontendAssetsView';
 import type { AdminModuleId, AdminUserSession, UserRecord } from './types';
 import { AdminButton, AdminDialog } from './ui';
 
@@ -53,6 +55,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'support', label: 'Support & Reports', group: 'Trust & Comms', icon: LifeBuoy },
   { id: 'security', label: 'Security & RBAC', group: 'System', icon: Shield },
   { id: 'system', label: 'System & Database', group: 'System', icon: Database },
+  { id: 'assets', label: 'Frontend Assets', group: 'System', icon: Image },
 ];
 
 function parseModuleFromHash(): AdminModuleId {
@@ -299,6 +302,8 @@ export function AdminApp() {
         return <SecurityView onNotify={notify} />;
       case 'system':
         return <SystemView onNotify={notify} />;
+      case 'assets':
+        return <FrontendAssetsView />;
       default:
         return <OverviewView onNavigate={navigate} />;
     }

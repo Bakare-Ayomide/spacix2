@@ -16,6 +16,7 @@ import { hooks } from "./feed.js";
 import { openViewer } from "./viewer.js";
 import { openCompare } from "./compare.js";
 import { flags } from "./flags.js";
+import { initAssetRegistry } from "./asset-registry.js";
 
 const main = el("main", { id: "main", class: "view" });
 let bar = null;
@@ -80,6 +81,7 @@ async function boot() {
   try {
     await loadCatalog();
     await flags.load();
+    await initAssetRegistry();
   } catch (err) {
     main.replaceChildren(el("div", { class: "page" }, el("div", { class: "empty" }, `${err.message}. ${t("boot.error")}`)));
     return;

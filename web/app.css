@@ -38,7 +38,7 @@ svg.i { width: 1em; height: 1em; flex: none; }
 .topbar { position: sticky; top: 0; z-index: 40; height: var(--top); display: flex; align-items: center; gap: 18px;
   padding: 0 18px; background: rgba(9, 9, 10, .86); backdrop-filter: blur(14px); border-bottom: 1px solid #161618; }
 .logo { display: flex; align-items: center; gap: 9px; font-weight: 700; letter-spacing: -.02em; font-size: 16px; flex: none; }
-.logo .mark { display: block; height: clamp(22px, 2.4vw, 28px); width: auto; max-width: clamp(88px, 12vw, 132px); object-fit: contain; flex: none; }
+.logo .mark { display: block; height: 38px; width: auto; max-width: 180px; object-fit: contain; flex: none; }
 .nav-main { display: flex; align-items: center; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .nav-main::-webkit-scrollbar { display: none; }
 .nav-main a { display: flex; align-items: center; gap: 6px; padding: 7px 10px; border-radius: 9px; color: #c9c9cf; font-weight: 500; font-size: 13.5px; white-space: nowrap; }

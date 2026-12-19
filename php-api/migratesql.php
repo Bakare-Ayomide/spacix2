@@ -12,7 +12,11 @@ if ($providedToken !== $secretToken) {
     exit();
 }
 
-require_once __DIR__ . '/api/db.php';
+$dbPath = __DIR__ . '/api/db.php';
+if (!file_exists($dbPath)) {
+    $dbPath = __DIR__ . '/php-api/api/db.php';
+}
+require_once $dbPath;
 
 $pdo = getDB();
 if (!$pdo) {
