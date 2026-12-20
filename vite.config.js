@@ -20,6 +20,11 @@ function copyStaticWebDirs() {
       if (existsSync(migrateSrc)) {
         cpSync(migrateSrc, migrateDest);
       }
+      const htaccessSrc = resolve(webDir, ".htaccess");
+      const htaccessDest = resolve(outDir, ".htaccess");
+      if (existsSync(htaccessSrc)) {
+        cpSync(htaccessSrc, htaccessDest);
+      }
     },
   };
 }

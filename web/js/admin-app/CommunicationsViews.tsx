@@ -179,7 +179,7 @@ export function NotificationsView({ onNotify }: { onNotify: (msg: string, isErro
             <div className="grid grid-cols-3 gap-2">
               <div className="col-span-2">
                 <label className="block text-[#9898a3] mb-1">SMTP Host</label>
-                <input type="text" value={smtp.smtp_host} onChange={(e) => setSmtp({ ...smtp, smtp_host: e.target.value })} placeholder="mail.ticketplaster.com" className="w-full h-9 px-3 rounded-lg bg-[#17171c] border border-[#282832]" />
+                <input type="text" value={smtp.smtp_host} onChange={(e) => setSmtp({ ...smtp, smtp_host: e.target.value })} placeholder="mail.flontmie.name.ng" className="w-full h-9 px-3 rounded-lg bg-[#17171c] border border-[#282832]" />
               </div>
               <div>
                 <label className="block text-[#9898a3] mb-1">Port</label>
@@ -192,7 +192,7 @@ export function NotificationsView({ onNotify }: { onNotify: (msg: string, isErro
             </div>
             <div>
               <label className="block text-[#9898a3] mb-1">From Address</label>
-              <input type="email" value={smtp.email_from_address} onChange={(e) => setSmtp({ ...smtp, email_from_address: e.target.value })} placeholder="noreply@flontmie.ticketplaster.com" className="w-full h-9 px-3 rounded-lg bg-[#17171c] border border-[#282832]" />
+              <input type="email" value={smtp.email_from_address} onChange={(e) => setSmtp({ ...smtp, email_from_address: e.target.value })} placeholder="noreply@flontmie.name.ng" className="w-full h-9 px-3 rounded-lg bg-[#17171c] border border-[#282832]" />
             </div>
             <div>
               <label className="block text-[#9898a3] mb-1">

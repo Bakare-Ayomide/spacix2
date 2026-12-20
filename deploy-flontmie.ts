@@ -146,7 +146,7 @@ async function migrateDatabase() {
   } catch (err: any) {
     log(`Notice: Direct MySQL connection blocked/timeout (${err.code || err.message}).`);
     log(`Files are deployed via FTPS. You can execute migrations securely at:`);
-    log(`https://flontmie.ticketplaster.com/migratesql.php?token=spacix_secure_migrate_2026`);
+    log(`https://flontmie.name.ng/migratesql.php?token=spacix_secure_migrate_2026`);
   }
 }
 
@@ -168,6 +168,10 @@ async function deployFiles() {
 
     log("Connected to cPanel using explicit FTPS.");
 
+    // Verify FTP PWD before deployment
+    const currentPwd = await ftp.pwd();
+    log(`Verified FTP PWD: ${currentPwd}`);
+
     if (rawRoot && rawRoot !== ".") {
       log(`Navigating to remote document root: ${rawRoot}`);
       await ftp.ensureDir(rawRoot);
@@ -176,6 +180,9 @@ async function deployFiles() {
 
     for (const [sourceFolder, destinationFolder] of Object.entries(mappings)) {
       await ftp.cd("/");
+      if (rawRoot && rawRoot !== ".") {
+        await ftp.cd(rawRoot);
+      }
       const source = localPath(sourceFolder);
 
       if (!fs.existsSync(source)) {
@@ -192,6 +199,9 @@ async function deployFiles() {
 
       for (const file of files) {
         await ftp.cd("/");
+        if (rawRoot && rawRoot !== ".") {
+          await ftp.cd(rawRoot);
+        }
         const relative = fs.statSync(source).isDirectory()
           ? path.relative(source, file).split(path.sep).join("/")
           : path.basename(file);
@@ -211,6 +221,9 @@ async function deployFiles() {
 
     log("Production file upload completed.");
     await ftp.cd("/");
+    if (rawRoot && rawRoot !== ".") {
+      await ftp.cd(rawRoot);
+    }
     const items = await ftp.list("/");
     log(`Verified remote root contents (${items.length} items): ${items.map(i => i.name).join(", ")}`);
   } finally {
@@ -223,14 +236,14 @@ async function main() {
     throw new Error("Production deployment not authorized.");
   }
 
-  log("Starting FLONTMIE production deployment.");
+  log("Starting FLONTMIE production deployment to flontmie.name.ng.");
 
   await build();
   await migrateDatabase();
   await deployFiles();
 
   log("DEPLOYMENT COMPLETED.");
-  log("Now verify the live website at https://flontmie.ticketplaster.com, PHP endpoints, login and admin dashboard.");
+  log("Now verify the live website at https://flontmie.name.ng, PHP endpoints, login and admin dashboard.");
 }
 
 main().catch(error => {

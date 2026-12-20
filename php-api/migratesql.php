@@ -555,11 +555,11 @@ try {
     $tables = $pdo->query("SHOW TABLES")->fetchAll(PDO::FETCH_COLUMN);
     echo json_encode([
         'success' => true,
-        'database' => 'aixdqvdz_spacix',
+        'database' => 'gbtlbase_flontmie',
         'migrations' => $migrationsReport,
         'tables_count' => count($tables),
         'tables' => $tables,
-        'message' => 'All SPACIX database migrations applied cleanly without altering existing records.'
+        'message' => 'All FLONTMIE database migrations applied cleanly without altering existing records.'
     ], JSON_UNESCAPED_SLASHES);
 } catch (Throwable $e) {
     http_response_code(500);

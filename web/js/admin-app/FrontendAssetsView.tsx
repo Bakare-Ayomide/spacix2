@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { el, icon } from '../util.js';
+import { Plus, LayoutGrid, List as ListIcon, Pencil, Trash2 } from 'lucide-react';
 import { apiRequest } from './api.js';
 
 interface FrontendAsset {
@@ -122,7 +122,7 @@ export function FrontendAssetsView() {
       const res = await fetch('/api/admin/frontend-assets.php', {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${localStorage.getItem('flontmie_token') || ''}`
+          'Authorization': `Bearer ${localStorage.getItem('flontmie_token') || localStorage.getItem('spacix_token') || ''}`
         },
         body: formData
       });
@@ -166,7 +166,7 @@ export function FrontendAssetsView() {
           onClick={openCreateModal}
           className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-lime-400 text-zinc-950 font-semibold text-sm hover:bg-lime-300 transition"
         >
-          {icon('plus', 'w-4 h-4')} Upload New Asset
+          <Plus className="w-4 h-4" /> Upload New Asset
         </button>
       </div>
 
@@ -200,14 +200,14 @@ export function FrontendAssetsView() {
               className={`p-1.5 rounded ${viewMode === 'grid' ? 'bg-[#2a2a33] text-white' : 'text-[#8f8f9b]'}`}
               title="Grid View"
             >
-              {icon('grid', 'w-4 h-4')}
+              <LayoutGrid className="w-4 h-4" />
             </button>
             <button
               onClick={() => setViewMode('list')}
               className={`p-1.5 rounded ${viewMode === 'list' ? 'bg-[#2a2a33] text-white' : 'text-[#8f8f9b]'}`}
               title="List View"
             >
-              {icon('list', 'w-4 h-4')}
+              <ListIcon className="w-4 h-4" />
             </button>
           </div>
         </div>
@@ -254,14 +254,14 @@ export function FrontendAssetsView() {
                       className="p-1.5 rounded-lg bg-[#1c1c24] hover:bg-[#282832] text-white transition"
                       title="Edit / Replace"
                     >
-                      {icon('edit', 'w-3.5 h-3.5')}
+                      <Pencil className="w-3.5 h-3.5" />
                     </button>
                     <button
                       onClick={() => handleDelete(asset.id)}
                       className="p-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 transition"
                       title="Delete Asset"
                     >
-                      {icon('trash', 'w-3.5 h-3.5')}
+                      <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 </div>
@@ -298,10 +298,10 @@ export function FrontendAssetsView() {
                   <td className="p-4 text-right">
                     <div className="inline-flex items-center gap-1">
                       <button onClick={() => openEditModal(asset)} className="p-1.5 rounded-lg bg-[#1c1c24] hover:bg-[#282832] text-white transition" title="Edit">
-                        {icon('edit', 'w-3.5 h-3.5')}
+                        <Pencil className="w-3.5 h-3.5" />
                       </button>
                       <button onClick={() => handleDelete(asset.id)} className="p-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 transition" title="Delete">
-                        {icon('trash', 'w-3.5 h-3.5')}
+                        <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </td>
